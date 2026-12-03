@@ -122,7 +122,13 @@ Khalil must be able to explain every line of core logic in a job interview.
 - Budget plans require a name and have their own dates, currency, limit, and expense categories.
   The first-run setup requires a first named plan, and the plan form can create expense categories.
   Each expense can be assigned to one plan. The plan selection is shared by Budgets and Dashboard.
-  Existing monthly limits remain available.
+  The Dashboard defaults to an active saved plan. It shows plan totals, remaining per day, limit
+  progress, and a spending chart with links to the plan's assigned expenses. Monthly limits are
+  available in Budgets. Verified the December 3 dashboard changes in all three languages and ran
+  305 tests successfully. The changes are on `feature/budget-dashboard` awaiting a release.
+- The dashboard test build preserved sample plans and transactions from the old build. The local
+  test installer was removed at Khalil's request. Use `./mvnw javafx:run` from the source checkout
+  to test the dashboard. The Windows in-place installation test is pending.
 - Light and dark themes switch with an eased crossfade. The Settings gear turns briefly on click.
 - Settings has a Danger zone to clear transactions, optionally after saving a PDF with transactions
   and planning data. The reset uses soft deletion and clears session undo/redo. Plans, settings,

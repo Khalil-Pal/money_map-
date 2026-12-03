@@ -2,6 +2,7 @@ package com.jeib.service;
 
 import static com.jeib.i18n.Messages.t;
 
+import com.jeib.model.BudgetPlan;
 import com.jeib.model.Category;
 import com.jeib.model.DateRange;
 import com.jeib.model.ExchangeRates;
@@ -73,6 +74,13 @@ public final class TransactionService {
 
     public List<Transaction> listRange(DateRange range) throws SQLException {
         return transactions.findByRange(range);
+    }
+
+    /** Live expenses assigned to the plan within its inclusive dates, newest first. */
+    public List<Transaction> listPlanExpenses(BudgetPlan plan) throws SQLException {
+        return transactions.findByRange(plan.dates(), plan.id()).stream()
+                .filter(transaction -> transaction.type() == TransactionType.EXPENSE)
+                .toList();
     }
 
     public Transaction add(TransactionInput input) throws SQLException {

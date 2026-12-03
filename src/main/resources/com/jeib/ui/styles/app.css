@@ -1093,8 +1093,17 @@
     -fx-padding: 0;
 }
 
-.kpi-row,
-.dashboard-row {
+.dashboard-plan-picker {
+    -fx-pref-width: 280;
+    -fx-max-width: 360;
+}
+
+.dashboard-transactions {
+    -fx-pref-height: 36;
+    -fx-padding: 0 14;
+}
+
+.kpi-row {
     -fx-spacing: 16;
 }
 
@@ -1117,14 +1126,6 @@
     -fx-font-size: 26px;
     -fx-font-weight: 600;
     -fx-text-fill: -danger-text;
-}
-
-.kpi-danger-note {
-    -fx-text-fill: -danger-text;
-}
-
-.kpi-sub {
-    -fx-alignment: center-left;
 }
 
 .card-header {
@@ -1198,11 +1199,6 @@
     -fx-min-width: 40;
     -fx-alignment: center-right;
     -fx-text-fill: -text-secondary;
-}
-
-.limit-mini-top,
-.limit-mini-bottom {
-    -fx-alignment: center-left;
 }
 
 .card .button-secondary {

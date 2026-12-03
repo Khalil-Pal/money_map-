@@ -1,5 +1,6 @@
 package com.jeib.ui;
 
+import com.jeib.model.BudgetPlan;
 import com.jeib.model.Category;
 import java.util.function.Consumer;
 
@@ -35,6 +36,13 @@ public final class Navigation {
         main.setCustomRange(null);
         pageOpener.accept("Transactions"); // resets the filter (pageShown) …
         transactions.filterBy(category);   // … then applies this one
+    }
+
+    /** Opens the expenses assigned to this plan, optionally narrowed to one category. */
+    public void openPlanTransactions(BudgetPlan plan, Category category) {
+        main.setCustomRange(null);
+        pageOpener.accept("Transactions");
+        transactions.filterByPlan(plan, category);
     }
 
     /** Opens a page by its fixed id ("Settings"). */

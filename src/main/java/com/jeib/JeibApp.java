@@ -33,7 +33,6 @@ import com.jeib.ui.CategoriesViewModel;
 import com.jeib.ui.CategoryDialogViewModel;
 import com.jeib.ui.BudgetsViewModel;
 import com.jeib.ui.DashboardController;
-import com.jeib.ui.DashboardViewModel;
 import com.jeib.ui.DataChanged;
 import com.jeib.ui.DialogHost;
 import com.jeib.ui.Dialogs;
@@ -74,7 +73,7 @@ import javafx.stage.Stage;
 public class JeibApp extends Application {
 
     /** The main window's content and its view-model, so callers can start loading. */
-    public record MainWindow(Parent root, MainViewModel viewModel) {
+    public record MainWindow(Parent root, MainViewModel viewModel, BudgetPlansViewModel budgetPlans) {
     }
 
     /**
@@ -88,6 +87,11 @@ public class JeibApp extends Application {
      */
     public static MainWindow createMainWindow(Database database, Clock clock, Consumer<Language> rebuildIn,
                                               CrashLog crashLog) throws IOException {
+        return createMainWindow(database, clock, rebuildIn, crashLog, null);
+    }
+
+    private static MainWindow createMainWindow(Database database, Clock clock, Consumer<Language> rebuildIn,
+                                               CrashLog crashLog, String selectedPlanId) throws IOException {
         // JavaFX's calendar popup gets its month and weekday names from the format locale.
         Locale.setDefault(Locale.Category.FORMAT, Messages.locale());
         PreferencesService preferences = new PreferencesService(new SettingsRepository(database));
@@ -104,7 +108,7 @@ public class JeibApp extends Application {
         BudgetPlanService planService = new BudgetPlanService(planRepository, transactionRepository,
                 categoryService, currencyService);
         var reports = new BudgetReportService(planRepository, transactionRepository, categoryService, currencyService, clock);
-        BudgetPlansViewModel plans = new BudgetPlansViewModel(planService, clock);
+        BudgetPlansViewModel plans = new BudgetPlansViewModel(planService, clock, selectedPlanId);
         CalendarViewModel calendar = new CalendarViewModel(new SettingsRepository(database), transactionRepository,
                 categoryService, clock);
         // One undo history for the session; every UI change goes through these commands.
@@ -120,15 +124,12 @@ public class JeibApp extends Application {
         TransactionsViewModel transactions = new TransactionsViewModel(transactionService, transactionCommands,
                 categoryService, main.monthProperty(), main.customRangeProperty(), main.readyProperty(), dataChanged);
         BudgetsViewModel budgets = new BudgetsViewModel(budgetService, main.monthProperty(), main.readyProperty());
-        DashboardViewModel dashboard = new DashboardViewModel(budgetService, main.monthProperty(),
-                main.readyProperty(), clock);
         Navigation navigation = new Navigation(transactions, main);
         CategoriesViewModel categoriesPage = new CategoriesViewModel(categoryService, main.readyProperty());
         Toasts toasts = new Toasts();
         LimitWatcher limitWatcher = new LimitWatcher(budgetService, clock, toasts::show);
         dataChanged.listen(transactions::load);
         dataChanged.listen(budgets::load);
-        dataChanged.listen(dashboard::load);
         dataChanged.listen(categoriesPage::load);
         dataChanged.listen(planning::reload);
         dataChanged.listen(plans::reload);
@@ -190,7 +191,7 @@ public class JeibApp extends Application {
                         () -> openPlan.accept(true));
             }
             if (type == DashboardController.class) {
-                return new DashboardController(dashboard, navigation, dialogs, plans);
+                return new DashboardController(navigation, plans, () -> openPlan.accept(false));
             }
             if (type == SettingsController.class) {
                 return new SettingsController(settings, main, database.file(), languages, backups, toasts,
@@ -222,12 +223,13 @@ public class JeibApp extends Application {
         Parent root = loader.load();
         // Arabic mirrors the whole window: sidebar on the right, text and rows right-to-left.
         root.setNodeOrientation(Messages.rightToLeft() ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
-        return new MainWindow(root, main);
+        return new MainWindow(root, main, plans);
     }
 
     private Database database;
     private CrashLog crashLog;
     private Stage stage;
+    private MainWindow window;
     // The local time zone decides "today" and which month the app opens on.
     private final Clock clock = Clock.systemDefaultZone();
 
@@ -259,7 +261,7 @@ public class JeibApp extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
-        MainWindow window = createMainWindow(database, clock, this::rebuildIn, crashLog);
+        window = createMainWindow(database, clock, this::rebuildIn, crashLog);
 
         stage.setScene(new Scene(window.root(), 1280, 800));
         stage.setTitle("Jeib");
@@ -278,7 +280,8 @@ public class JeibApp extends Application {
         com.jeib.ui.ThemeTransition.fadeOut(stage.getScene().getRoot(), () -> {
             Messages.setLanguage(language);
             try {
-                MainWindow window = createMainWindow(database, clock, this::rebuildIn, crashLog);
+                window = createMainWindow(database, clock, this::rebuildIn, crashLog,
+                        window.budgetPlans().selectedPlanId());
                 stage.getScene().setRoot(window.root());
                 com.jeib.ui.ThemeTransition.fadeIn(window.root());
                 window.viewModel().load();

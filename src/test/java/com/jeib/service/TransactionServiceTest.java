@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jeib.db.Database;
+import com.jeib.model.BudgetPlan;
+import com.jeib.model.DateRange;
 import com.jeib.model.Transaction;
 import com.jeib.model.TransactionType;
 import com.jeib.model.SupportedCurrency;
+import com.jeib.repository.BudgetPlanRepository;
 import com.jeib.repository.CategoryRepository;
 import com.jeib.repository.SettingsRepository;
 import com.jeib.repository.TransactionRepository;
@@ -24,6 +27,8 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -95,6 +100,36 @@ class TransactionServiceTest {
     void incomeGoesIntoAnIncomeCategory() throws SQLException {
         Transaction pay = service().add(new TransactionInput(TransactionType.INCOME, "2800", null, TODAY, SALARY, null));
         assertEquals(280_000, pay.amountMinor());
+    }
+
+    @Test
+    void planExpensesIncludeBothPlanDatesAndExcludeUnrelatedTransactions() throws SQLException {
+        var dates = new DateRange(LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 6));
+        var plan = new BudgetPlan(UUID.randomUUID().toString(), "Groceries", dates, 20_000,
+                SupportedCurrency.USD, Set.of(FOOD));
+        var otherPlan = new BudgetPlan(UUID.randomUUID().toString(), "Household", dates, 20_000,
+                SupportedCurrency.USD, Set.of(FOOD));
+        var plans = new BudgetPlanRepository(database, CREATED);
+        plans.insert(plan);
+        plans.insert(otherPlan);
+        var transactions = new TransactionRepository(database, CREATED);
+        var start = expense(dates.start(), plan.id());
+        var end = expense(dates.end(), plan.id());
+        var deleted = expense(dates.end(), plan.id());
+        for (Transaction transaction : List.of(start, end, deleted,
+                expense(dates.start().minusDays(1), plan.id()), expense(dates.end().plusDays(1), plan.id()),
+                expense(dates.start(), otherPlan.id()), expense(dates.end(), null),
+                Transaction.create(SALARY, TransactionType.INCOME, 1_500, "USD", dates.end(),
+                        null, CREATED, plan.id()))) {
+            transactions.insert(transaction);
+        }
+        transactions.softDelete(deleted.id());
+
+        assertEquals(List.of(end, start), service().listPlanExpenses(plan));
+    }
+
+    private static Transaction expense(LocalDate date, String planId) {
+        return Transaction.create(FOOD, TransactionType.EXPENSE, 1_000, "USD", date, null, CREATED, planId);
     }
 
     @ParameterizedTest(name = "\"{0}\" is rejected")

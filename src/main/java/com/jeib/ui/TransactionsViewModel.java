@@ -2,6 +2,7 @@ package com.jeib.ui;
 
 import static com.jeib.i18n.Messages.t;
 
+import com.jeib.model.BudgetPlan;
 import com.jeib.model.Category;
 import com.jeib.model.DateRange;
 import com.jeib.service.CategoryService;
@@ -26,8 +27,8 @@ import javafx.concurrent.Task;
 
 /**
  * State for the Transactions page: the selected period's transactions, newest first. Reloads by
- * itself when the period changes or when the database becomes ready. Can be narrowed
- * to one category (the Dashboard's drill-downs).
+ * itself when the period changes or when the database becomes ready. The Dashboard can narrow
+ * the list to a budget plan's expenses and optionally to one category.
  */
 public final class TransactionsViewModel {
 
@@ -44,15 +45,17 @@ public final class TransactionsViewModel {
     private final ReadOnlyObjectProperty<DateRange> customRange;
     private Task<List<TransactionRow>> loadTask;
 
+    record Filter(BudgetPlan plan, Category category) { }
+
     private final ObservableList<TransactionRow> rows = FXCollections.observableArrayList();
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private final StringProperty message = new SimpleStringProperty("");
     private final StringProperty summary = new SimpleStringProperty("");
-    private final ObjectProperty<Category> filter = new SimpleObjectProperty<>();
+    private final ObjectProperty<Filter> filter = new SimpleObjectProperty<>();
 
     /**
      * @param month the month chosen in the top bar (shared with the other pages)
-     * @param customRange the optional start and end date shared with the Dashboard
+     * @param customRange the optional start and end date chosen in the top bar
      * @param ready true once the database is migrated; nothing loads before that
      */
     public TransactionsViewModel(TransactionService transactions, TransactionCommands commands,
@@ -67,12 +70,17 @@ public final class TransactionsViewModel {
         this.month = month;
         this.customRange = customRange;
         month.addListener((obs, oldMonth, newMonth) -> {
-            if (ready.get() && customRange.get() == null) {
+            Filter current = filter.get();
+            if (ready.get() && customRange.get() == null && (current == null || current.plan() == null)) {
                 periodChanged();
             }
         });
         customRange.addListener((obs, old, range) -> {
             if (ready.get()) {
+                Filter current = filter.get();
+                if (current != null && current.plan() != null) {
+                    filter.set(null);
+                }
                 periodChanged();
             }
         });
@@ -85,11 +93,19 @@ public final class TransactionsViewModel {
 
     /** Shows only {@code category}'s transactions, or all of them for null. */
     public void filterBy(Category category) {
-        if (Objects.equals(filter.get(), category)) {
+        applyFilter(category == null ? null : new Filter(null, category));
+    }
+
+    void filterByPlan(BudgetPlan plan, Category category) {
+        applyFilter(new Filter(Objects.requireNonNull(plan), category));
+    }
+
+    private void applyFilter(Filter next) {
+        if (Objects.equals(filter.get(), next)) {
             return;
         }
-        filter.set(category);
-        load();
+        filter.set(next);
+        periodChanged();
     }
 
     private void periodChanged() {
@@ -102,13 +118,15 @@ public final class TransactionsViewModel {
     /** Loads the selected period in the background. */
     public void load() {
         YearMonth requestedMonth = month.get();
-        DateRange requestedRange = customRange.get();
-        Category only = filter.get();
+        Filter scope = filter.get();
+        BudgetPlan plan = scope == null ? null : scope.plan();
+        Category only = scope == null ? null : scope.category();
+        DateRange requestedRange = plan == null ? customRange.get() : plan.dates();
+        DateRange dates = requestedRange == null ? DateRange.ofMonth(requestedMonth) : requestedRange;
         Task<List<TransactionRow>> task = new Task<>() {
             @Override
             protected List<TransactionRow> call() throws Exception {
-                var list = requestedRange == null ? transactions.listMonth(requestedMonth)
-                        : transactions.listRange(requestedRange);
+                var list = plan == null ? transactions.listRange(dates) : transactions.listPlanExpenses(plan);
                 if (only != null) {
                     list = list.stream().filter(t -> t.categoryId().equals(only.id())).toList();
                 }
@@ -172,8 +190,8 @@ public final class TransactionsViewModel {
         return rows;
     }
 
-    /** The category the list is narrowed to, or null for all. */
-    public ReadOnlyObjectProperty<Category> filterProperty() {
+    /** The plan and/or category the list is narrowed to, or null for all. */
+    ReadOnlyObjectProperty<Filter> filterProperty() {
         return filter;
     }
 

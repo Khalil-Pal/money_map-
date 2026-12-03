@@ -280,7 +280,14 @@ final class Russian {
         messages.put("No budget plans yet.", "Бюджетных планов пока нет.");
         messages.put("No budget plan", "Без бюджетного плана");
         messages.put("Clear plan", "Снять привязку");
-        messages.put("Monthly overview", "Обзор за месяц");
+        messages.put("Budget progress", "Исполнение бюджета");
+        messages.put("{0} used", "Использовано {0}");
+        messages.put("Loading budget plans…", "Загрузка бюджетных планов…");
+        messages.put("Loading budget plan…", "Загрузка бюджетного плана…");
+        messages.put("This budget plan has ended.", "Действие бюджетного плана завершилось.");
+        messages.put("Set exchange rates to calculate this amount.", "Укажите курсы валют, чтобы рассчитать эту сумму.");
+        messages.put("No spending recorded for this plan yet.", "По этому плану пока нет расходов.");
+        messages.put("No converted spending to show.", "Пока нет расходов, пересчитанных в валюту бюджета.");
         messages.put("Budget amount", "Сумма бюджета");
         messages.put("Budget amount ({0})", "Сумма бюджета ({0})");
         messages.put("Enter a plan name up to 60 characters.", "Введите название плана длиной до 60 символов.");

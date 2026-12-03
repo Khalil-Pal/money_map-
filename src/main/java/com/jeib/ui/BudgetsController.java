@@ -9,6 +9,7 @@ import com.jeib.service.BudgetService.LimitLine;
 import com.jeib.service.BudgetService.MonthBudget;
 import java.util.stream.Collectors;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -27,6 +28,7 @@ public final class BudgetsController {
     private final Dialogs dialogs;
     private final BudgetPlansViewModel plans;
     private final Runnable createPlan;
+    private final SimpleBooleanProperty showingMonthlyLimits = new SimpleBooleanProperty();
 
     @FXML private Label intro;
     @FXML private Label warning;
@@ -47,6 +49,10 @@ public final class BudgetsController {
         this.createPlan = createPlan;
     }
 
+    void showSelectedPlan() {
+        showingMonthlyLimits.set(false);
+    }
+
     @FXML
     private void initialize() {
         newBudgetPlan.setOnAction(event -> createPlan.run());
@@ -57,12 +63,19 @@ public final class BudgetsController {
         budgetPlanPicker.managedProperty().bind(budgetPlanPicker.visibleProperty());
         emptyBudgetPlans.visibleProperty().bind(budgetPlanPicker.visibleProperty().not());
         emptyBudgetPlans.managedProperty().bind(emptyBudgetPlans.visibleProperty());
-        showMonthlyLimits.setOnAction(event -> plans.selected.set(null));
+        showMonthlyLimits.setOnAction(event -> showingMonthlyLimits.set(!showingMonthlyLimits.get()));
+        showMonthlyLimits.textProperty().bind(Bindings.when(showingMonthlyLimits)
+                .then(t("Budget plans")).otherwise(t("Monthly limits")));
         showMonthlyLimits.visibleProperty().bind(plans.selected.isNotNull());
         showMonthlyLimits.managedProperty().bind(showMonthlyLimits.visibleProperty());
-        monthlyLimits.visibleProperty().bind(plans.selected.isNull());
+        plans.selected.addListener((obs, before, after) -> {
+            if (after != null) {
+                showSelectedPlan();
+            }
+        });
+        monthlyLimits.visibleProperty().bind(plans.selected.isNull().or(showingMonthlyLimits));
         monthlyLimits.managedProperty().bind(monthlyLimits.visibleProperty());
-        BudgetPlanDetails.bind(selectedBudgetPlan, plans);
+        BudgetPlanDetails.bind(selectedBudgetPlan, plans, monthlyLimits.visibleProperty().not());
         message.textProperty().bind(viewModel.messageProperty());
         message.visibleProperty().bind(Bindings.isNotEmpty(viewModel.messageProperty()));
         message.managedProperty().bind(message.visibleProperty());

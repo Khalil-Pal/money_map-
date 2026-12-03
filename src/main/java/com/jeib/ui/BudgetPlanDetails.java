@@ -3,18 +3,19 @@ package com.jeib.ui;
 import static com.jeib.i18n.Messages.t;
 
 import java.util.stream.Collectors;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/** The same plan totals and breakdown are shown in Budgets and Dashboard. */
+/** Plan totals and breakdown for the Budgets page. */
 final class BudgetPlanDetails {
 
     private BudgetPlanDetails() {
     }
 
-    static void bind(VBox card, BudgetPlansViewModel plans) {
-        card.visibleProperty().bind(plans.selected.isNotNull());
+    static void bind(VBox card, BudgetPlansViewModel plans, ObservableBooleanValue showingPlan) {
+        card.visibleProperty().bind(showingPlan);
         card.managedProperty().bind(card.visibleProperty());
         plans.summary.addListener((obs, before, after) -> render(card, plans));
         plans.error.addListener((obs, before, after) -> render(card, plans));
