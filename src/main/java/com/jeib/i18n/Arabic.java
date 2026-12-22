@@ -364,7 +364,14 @@ final class Arabic {
         m.put("No budget plans yet.", "لا توجد خطط ميزانية بعد.");
         m.put("No budget plan", "بدون خطة ميزانية");
         m.put("Clear plan", "إزالة الخطة");
-        m.put("Monthly overview", "نظرة شهرية");
+        m.put("Budget progress", "تقدّم الميزانية");
+        m.put("{0} used", "مستخدم {0}");
+        m.put("Loading budget plans…", "جارٍ تحميل خطط الميزانية…");
+        m.put("Loading budget plan…", "جارٍ تحميل خطة الميزانية…");
+        m.put("This budget plan has ended.", "انتهت خطة الميزانية هذه.");
+        m.put("Set exchange rates to calculate this amount.", "أضف أسعار الصرف لحساب هذا المبلغ.");
+        m.put("No spending recorded for this plan yet.", "لم تُسجّل أي مصروفات لهذه الخطة بعد.");
+        m.put("No converted spending to show.", "لا توجد مصروفات محوّلة لعرضها.");
         m.put("Budget amount", "مبلغ الميزانية");
         m.put("Budget amount ({0})", "مبلغ الميزانية ({0})");
         m.put("Enter a plan name up to 60 characters.", "أدخل اسمًا للخطة لا يتجاوز 60 حرفًا.");
@@ -442,6 +449,13 @@ final class Arabic {
         m.put("Database ready · {0} categories · {1}", "قاعدة البيانات جاهزة · {0} من الفئات · {1}");
         m.put("Couldn't open the database: {0}", "تعذّر فتح قاعدة البيانات: {0}");
         m.put("Budget report", "تقرير الميزانية");
+        m.put("Share", "النسبة");
+        m.put("n.a.", "غير متاح");
+        m.put("{0} ({1})", "{0} ({1})");
+        m.put("Transactions ({0})", "المعاملات ({0})");
+        m.put("Budget used", "نسبة استخدام الميزانية");
+        m.put("Partial totals", "إجماليات غير مكتملة");
+        m.put("Page {0}", "صفحة {0}");
         m.put("Export a spending summary, charts, and all transactions linked to a completed plan.",
                 "صدّر ملخص الإنفاق والرسوم البيانية وجميع المعاملات المرتبطة بخطة مكتملة.");
         m.put("Export Excel", "تصدير إلى Excel");

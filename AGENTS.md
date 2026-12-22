@@ -122,7 +122,14 @@ Khalil must be able to explain every line of core logic in a job interview.
 - Budget plans require a name and have their own dates, currency, limit, and expense categories.
   The first-run setup requires a first named plan, and the plan form can create expense categories.
   Each expense can be assigned to one plan. The plan selection is shared by Budgets and Dashboard.
-  Existing monthly limits remain available.
+  Dashboard and Budgets share the saved plan summary, daily allowance, progress bar and spending
+  chart. Budgets also links each selected category to its assigned expenses. Monthly limits open
+  only on request. Fresh setup creates no plans or limits automatically. Verified first launch,
+  plan switching and transaction filters in all three languages. The follow-up is included in
+  `feature/budget-report-design` alongside the export improvements.
+- The dashboard test build preserved sample plans and transactions from the old build. The local
+  test installer was removed at Khalil's request. Use `./mvnw javafx:run` from the source checkout
+  to test the dashboard. The Windows in-place installation test is pending.
 - Light and dark themes switch with an eased crossfade. The Settings gear turns briefly on click.
 - Settings has a Danger zone to clear transactions, optionally after saving a PDF with transactions
   and planning data. The reset uses soft deletion and clears session undo/redo. Plans, settings,
@@ -131,6 +138,10 @@ Khalil must be able to explain every line of core logic in a job interview.
   and manual contributions. Confirming bills as paid and reminders are future work.
 - Reports exports completed named plans to Excel or PDF, starting the day after the plan's
   inclusive end date. Both formats include budget and category charts plus the linked transactions.
+  The redesign on `feature/budget-report-design` adds ranked shares, print layouts, repeated
+  transaction headers and a warning for partial totals. Excel formulas use the exported category
+  totals in the plan currency. The ledger preserves original currencies. Verified English, Arabic
+  and Russian samples in Excel and rendered PDFs. All 309 tests passed.
 - The Accounts placeholder is hidden while the feature is deferred. A video guide is future work.
 - `Jeib.exe` app image is built by `scripts/package-windows.ps1` (76 MB; zip 59 MB). Not code-signed (SmartScreen warns once).
 - Known gaps: Inter font not bundled (falls back to Segoe UI); no real installer (needs WiX); Java 8 shim on PATH.

@@ -280,7 +280,14 @@ final class Russian {
         messages.put("No budget plans yet.", "Бюджетных планов пока нет.");
         messages.put("No budget plan", "Без бюджетного плана");
         messages.put("Clear plan", "Снять привязку");
-        messages.put("Monthly overview", "Обзор за месяц");
+        messages.put("Budget progress", "Исполнение бюджета");
+        messages.put("{0} used", "Использовано {0}");
+        messages.put("Loading budget plans…", "Загрузка бюджетных планов…");
+        messages.put("Loading budget plan…", "Загрузка бюджетного плана…");
+        messages.put("This budget plan has ended.", "Действие бюджетного плана завершилось.");
+        messages.put("Set exchange rates to calculate this amount.", "Укажите курсы валют, чтобы рассчитать эту сумму.");
+        messages.put("No spending recorded for this plan yet.", "По этому плану пока нет расходов.");
+        messages.put("No converted spending to show.", "Пока нет расходов, пересчитанных в валюту бюджета.");
         messages.put("Budget amount", "Сумма бюджета");
         messages.put("Budget amount ({0})", "Сумма бюджета ({0})");
         messages.put("Enter a plan name up to 60 characters.", "Введите название плана длиной до 60 символов.");
@@ -358,6 +365,13 @@ final class Russian {
         messages.put("Database ready · {0} categories · {1}", "База данных готова · категорий: {0} · {1}");
         messages.put("Couldn't open the database: {0}", "Не удалось открыть базу данных: {0}");
         messages.put("Budget report", "Отчёт по бюджету");
+        messages.put("Share", "Доля");
+        messages.put("n.a.", "н/д");
+        messages.put("{0} ({1})", "{0} ({1})");
+        messages.put("Transactions ({0})", "Операции ({0})");
+        messages.put("Budget used", "Использовано бюджета");
+        messages.put("Partial totals", "Неполные итоги");
+        messages.put("Page {0}", "Страница {0}");
         messages.put("Export a spending summary, charts, and all transactions linked to a completed plan.",
                 "Экспортируйте сводку расходов, диаграммы и все операции завершённого плана.");
         messages.put("Export Excel", "Экспорт в Excel");

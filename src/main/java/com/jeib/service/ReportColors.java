@@ -30,4 +30,16 @@ final class ReportColors {
     Color category(int index) {
         return get("chart-" + index);
     }
+
+    Color status(BudgetReportService.Report report) {
+        if (!report.summary().missingRates().isEmpty()) {
+            return get("warning-text");
+        }
+        return switch (report.summary().status()) {
+            case OK -> get("success");
+            case WARNING -> get("warning-text");
+            case EXCEEDED -> get("danger-text");
+            case NO_LIMIT -> get("text-secondary");
+        };
+    }
 }

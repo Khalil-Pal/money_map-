@@ -9,6 +9,8 @@ import com.jeib.model.Transaction;
 import com.jeib.repository.BudgetPlanRepository;
 import com.jeib.repository.TransactionRepository;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -61,6 +63,23 @@ public final class BudgetReportService {
 
         String missingRates() {
             return summary.missingRates().stream().map(Enum::name).sorted().collect(Collectors.joining(", "));
+        }
+
+        String status() {
+            if (!summary.missingRates().isEmpty()) {
+                return t("Partial totals");
+            }
+            return switch (summary.status()) {
+                case OK -> t("Within limit");
+                case WARNING -> t("Near limit");
+                case EXCEEDED -> t("Limit exceeded");
+                case NO_LIMIT -> t("No limit");
+            };
+        }
+
+        /** Only called for positive category totals. The denominator excludes unconverted spending. */
+        BigDecimal share(long spentMinor) {
+            return BigDecimal.valueOf(spentMinor).divide(BigDecimal.valueOf(summary.spentMinor()), 12, RoundingMode.HALF_UP);
         }
     }
 

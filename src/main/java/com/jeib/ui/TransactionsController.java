@@ -47,17 +47,32 @@ public final class TransactionsController {
         showOnlyWhen(header, Bindings.isNotEmpty(viewModel.rows()));
 
         showOnlyWhen(filterBar, viewModel.filterProperty().isNotNull());
-        viewModel.filterProperty().addListener((obs, old, category) -> {
-            if (category != null) {
-                Region dot = new Region();
-                dot.getStyleClass().addAll("swatch", "swatch-" + category.colorIndex());
-                filterChip.getChildren().setAll(dot, new Label(category.name()));
-            }
-        });
+        viewModel.filterProperty().addListener((obs, old, filter) -> renderFilter(filter));
+        renderFilter(viewModel.filterProperty().get());
         showAll.setOnAction(event -> viewModel.filterBy(null));
 
         viewModel.rows().addListener((ListChangeListener<TransactionRow>) change -> render());
         render();
+    }
+
+    private void renderFilter(TransactionsViewModel.Filter filter) {
+        filterChip.getChildren().clear();
+        if (filter == null) {
+            return;
+        }
+        var category = filter.category();
+        if (category != null) {
+            Region dot = new Region();
+            dot.getStyleClass().addAll("swatch", "swatch-" + category.colorIndex());
+            filterChip.getChildren().add(dot);
+        }
+        String text = filter.plan() == null ? category.name() : BudgetPlanLabels.label(filter.plan());
+        if (filter.plan() != null && category != null) {
+            text = t("{0} · {1}", text, category.name());
+        }
+        Label label = new Label(text);
+        label.setWrapText(true);
+        filterChip.getChildren().add(label);
     }
 
     private static void showOnlyWhen(Node node, javafx.beans.binding.BooleanBinding condition) {

@@ -71,6 +71,7 @@ public final class MainController {
     @FXML private Button clearDateRange;
     @FXML private VBox transactionsPage;
     @FXML private VBox budgetsPage;
+    @FXML private BudgetsController budgetsPageController;
     @FXML private VBox categoriesPage;
     @FXML private VBox settingsPage;
     @FXML private VBox dashboardPage;
@@ -325,6 +326,9 @@ public final class MainController {
         transactionsPage.setManaged(transactions);
         budgetsPage.setVisible(budgets);
         budgetsPage.setManaged(budgets);
+        if (budgets) {
+            budgetsPageController.showSelectedPlan();
+        }
         categoriesPage.setVisible(categories);
         categoriesPage.setManaged(categories);
         settingsPage.setVisible(settings);

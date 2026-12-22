@@ -130,7 +130,7 @@ public final class MainViewModel {
         return range == null ? DateRange.ofMonth(month.get()) : range;
     }
 
-    /** Null returns Dashboard and Transactions to the selected calendar month. */
+    /** Null returns the Transactions date control to the selected calendar month. */
     public void setCustomRange(DateRange range) {
         customRange.set(range);
     }

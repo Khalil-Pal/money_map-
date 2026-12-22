@@ -9,6 +9,7 @@ import com.jeib.service.BudgetService.LimitLine;
 import com.jeib.service.BudgetService.MonthBudget;
 import java.util.stream.Collectors;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -26,7 +27,9 @@ public final class BudgetsController {
     private final BudgetsViewModel viewModel;
     private final Dialogs dialogs;
     private final BudgetPlansViewModel plans;
+    private final Navigation navigation;
     private final Runnable createPlan;
+    private final SimpleBooleanProperty showingMonthlyLimits = new SimpleBooleanProperty();
 
     @FXML private Label intro;
     @FXML private Label warning;
@@ -36,33 +39,48 @@ public final class BudgetsController {
     @FXML private Button newBudgetPlan;
     @FXML private ComboBox<BudgetPlan> budgetPlanPicker;
     @FXML private Button showMonthlyLimits;
+    @FXML private Label viewTitle;
     @FXML private Label emptyBudgetPlans;
-    @FXML private VBox selectedBudgetPlan;
+    @FXML private BudgetPlanDetails selectedBudgetPlan;
     @FXML private VBox monthlyLimits;
 
-    public BudgetsController(BudgetsViewModel viewModel, Dialogs dialogs, BudgetPlansViewModel plans, Runnable createPlan) {
+    public BudgetsController(BudgetsViewModel viewModel, Dialogs dialogs, BudgetPlansViewModel plans,
+                             Navigation navigation, Runnable createPlan) {
         this.viewModel = viewModel;
         this.dialogs = dialogs;
         this.plans = plans;
+        this.navigation = navigation;
         this.createPlan = createPlan;
+    }
+
+    void showSelectedPlan() {
+        showingMonthlyLimits.set(false);
     }
 
     @FXML
     private void initialize() {
         newBudgetPlan.setOnAction(event -> createPlan.run());
-        budgetPlanPicker.setConverter(BudgetPlanLabels.converter());
-        budgetPlanPicker.setItems(plans.plans);
-        budgetPlanPicker.valueProperty().bindBidirectional(plans.selected);
-        budgetPlanPicker.visibleProperty().bind(Bindings.isNotEmpty(plans.plans));
+        BudgetPlanLabels.bindPicker(budgetPlanPicker, plans);
+        budgetPlanPicker.visibleProperty().bind(Bindings.isNotEmpty(plans.plans).and(showingMonthlyLimits.not()));
         budgetPlanPicker.managedProperty().bind(budgetPlanPicker.visibleProperty());
-        emptyBudgetPlans.visibleProperty().bind(budgetPlanPicker.visibleProperty().not());
+        emptyBudgetPlans.visibleProperty().bind(plans.listLoaded.and(plans.selected.isNull())
+                .and(plans.error.isEqualTo("")).and(showingMonthlyLimits.not()));
         emptyBudgetPlans.managedProperty().bind(emptyBudgetPlans.visibleProperty());
-        showMonthlyLimits.setOnAction(event -> plans.selected.set(null));
-        showMonthlyLimits.visibleProperty().bind(plans.selected.isNotNull());
-        showMonthlyLimits.managedProperty().bind(showMonthlyLimits.visibleProperty());
-        monthlyLimits.visibleProperty().bind(plans.selected.isNull());
+        viewTitle.textProperty().bind(Bindings.when(showingMonthlyLimits)
+                .then(t("Monthly limits")).otherwise(t("Budget plan")));
+        showMonthlyLimits.setOnAction(event -> showingMonthlyLimits.set(!showingMonthlyLimits.get()));
+        showMonthlyLimits.textProperty().bind(Bindings.when(showingMonthlyLimits)
+                .then(t("Budget plans")).otherwise(t("Monthly limits")));
+        plans.selected.addListener((obs, before, after) -> {
+            if (after != null) {
+                showSelectedPlan();
+            }
+        });
+        monthlyLimits.visibleProperty().bind(showingMonthlyLimits);
         monthlyLimits.managedProperty().bind(monthlyLimits.visibleProperty());
-        BudgetPlanDetails.bind(selectedBudgetPlan, plans);
+        selectedBudgetPlan.visibleProperty().bind(showingMonthlyLimits.not());
+        selectedBudgetPlan.managedProperty().bind(selectedBudgetPlan.visibleProperty());
+        selectedBudgetPlan.bind(plans, navigation, BudgetPlanDetails.Page.BUDGETS);
         message.textProperty().bind(viewModel.messageProperty());
         message.visibleProperty().bind(Bindings.isNotEmpty(viewModel.messageProperty()));
         message.managedProperty().bind(message.visibleProperty());
