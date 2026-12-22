@@ -449,6 +449,13 @@ final class Arabic {
         m.put("Database ready · {0} categories · {1}", "قاعدة البيانات جاهزة · {0} من الفئات · {1}");
         m.put("Couldn't open the database: {0}", "تعذّر فتح قاعدة البيانات: {0}");
         m.put("Budget report", "تقرير الميزانية");
+        m.put("Share", "النسبة");
+        m.put("n.a.", "غير متاح");
+        m.put("{0} ({1})", "{0} ({1})");
+        m.put("Transactions ({0})", "المعاملات ({0})");
+        m.put("Budget used", "نسبة استخدام الميزانية");
+        m.put("Partial totals", "إجماليات غير مكتملة");
+        m.put("Page {0}", "صفحة {0}");
         m.put("Export a spending summary, charts, and all transactions linked to a completed plan.",
                 "صدّر ملخص الإنفاق والرسوم البيانية وجميع المعاملات المرتبطة بخطة مكتملة.");
         m.put("Export Excel", "تصدير إلى Excel");

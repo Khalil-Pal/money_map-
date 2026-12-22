@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.jeib.ui.BudgetPlanDetails?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Budgets page: the overall limit card, then one row per expense category. BudgetsController fills both. -->
+<!-- Saved plans and monthly limits are separate views. -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.jeib.ui.BudgetsController" styleClass="transactions-page">
+      fx:controller="com.jeib.ui.BudgetsController" styleClass="dashboard-page">
 
-    <VBox styleClass="card,settings-card">
-        <Label text="%Budget plans" styleClass="card-title"/>
-        <Label fx:id="emptyBudgetPlans" text="%No budget plans yet." styleClass="muted"/>
-        <HBox spacing="8" alignment="CENTER_LEFT">
+    <HBox spacing="12" alignment="BOTTOM_LEFT">
+        <VBox spacing="5" HBox.hgrow="ALWAYS" minWidth="0">
+            <Label fx:id="viewTitle" styleClass="section-label"/>
             <ComboBox fx:id="budgetPlanPicker" promptText="%Choose a budget plan"
-                      accessibleText="%Choose a budget plan" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-            <Button fx:id="newBudgetPlan" text="%New budget plan" styleClass="button-primary" minWidth="-Infinity"/>
-            <Button fx:id="showMonthlyLimits" text="%Monthly limits" styleClass="button-link" minWidth="-Infinity"/>
-        </HBox>
-    </VBox>
-    <VBox fx:id="selectedBudgetPlan" styleClass="card,settings-card"/>
+                      accessibleText="%Choose a budget plan" styleClass="dashboard-plan-picker" minWidth="0"/>
+            <Label fx:id="emptyBudgetPlans" text="%No budget plans yet." styleClass="card-title" wrapText="true"/>
+        </VBox>
+        <Button fx:id="showMonthlyLimits" styleClass="button-secondary,dashboard-transactions" minWidth="-Infinity"/>
+        <Button fx:id="newBudgetPlan" text="%New budget plan" styleClass="button-primary" minWidth="-Infinity"/>
+    </HBox>
+    <BudgetPlanDetails fx:id="selectedBudgetPlan"/>
     <VBox fx:id="monthlyLimits" styleClass="transactions-page">
         <Label fx:id="intro" styleClass="muted" wrapText="true"/>
         <Label fx:id="warning" styleClass="warning-note" wrapText="true" maxWidth="Infinity"/>

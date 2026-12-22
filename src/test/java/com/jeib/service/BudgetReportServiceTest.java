@@ -23,6 +23,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -92,7 +93,14 @@ class BudgetReportServiceTest {
             assertTrue(summary.isRightToLeft());
             assertEquals(2, summary.getDrawingPatriarch().getCharts().size());
             assertEquals("30.25", summary.getRow(5).getCell(1).getRawValue());
+            assertEquals("69.75", summary.getRow(6).getCell(1).getRawValue());
+            assertEquals("0.30", summary.getRow(7).getCell(1).getRawValue());
+            assertEquals("1.000000000000", summary.getRow(14).getCell(2).getRawValue());
+            assertEquals(report.status(), summary.getRow(9).getCell(1).getStringCellValue());
             var ledger = workbook.getSheetAt(1);
+            assertTrue(ledger.isRightToLeft());
+            assertTrue(ledger.getPaneInformation().isFreezePane());
+            assertEquals("A1:E3", ledger.getCTWorksheet().getAutoFilter().getRef());
             assertEquals(2, ledger.getLastRowNum());
             assertEquals("ILS", ledger.getRow(1).getCell(2).getStringCellValue());
             assertEquals("80.00", ledger.getRow(1).getCell(3).getRawValue());
@@ -105,6 +113,64 @@ class BudgetReportServiceTest {
         assertTrue(contents.contains("/DeviceRGB"));
         assertTrue(contents.contains("/ActualText"));
         assertTrue(contents.endsWith("%%EOF\n"));
+    }
+
+    @Test
+    void emptyPlanOmitsCategoryChartAndKeepsTheFullBudget() throws Exception {
+        var plan = plan("No purchases", END);
+        Path excel = folder.resolve("empty.xlsx");
+        reports.export(plan.id(), Language.ENGLISH, BudgetReportService.Format.EXCEL, excel);
+        try (var workbook = new XSSFWorkbook(Files.newInputStream(excel))) {
+            var sheet = workbook.getSheetAt(0);
+            assertEquals(1, sheet.getDrawingPatriarch().getCharts().size());
+            assertEquals("0.00", sheet.getRow(5).getCell(1).getRawValue());
+            assertEquals("100.00", sheet.getRow(6).getCell(1).getRawValue());
+            assertEquals("No spending to chart.", sheet.getRow(14).getCell(0).getStringCellValue());
+        }
+    }
+
+    @Test
+    void missingRatesFlagPartialTotalsInBothFormatsAndKeepTheOriginalTransaction() throws Exception {
+        var plan = plan("Mixed currencies", END);
+        add(plan, START, 1_000, "RUB", "Coffee");
+        Path excel = folder.resolve("partial.xlsx");
+        reports.export(plan.id(), Language.ENGLISH, BudgetReportService.Format.EXCEL, excel);
+        try (var workbook = new XSSFWorkbook(Files.newInputStream(excel))) {
+            var sheet = workbook.getSheetAt(0);
+            assertEquals("Partial totals", sheet.getRow(9).getCell(1).getStringCellValue());
+            assertTrue(sheet.getRow(11).getCell(0).getStringCellValue().contains("RUB"));
+            assertEquals("Coffee", workbook.getSheetAt(1).getRow(1).getCell(4).getStringCellValue());
+        }
+        String pdf = exportPdf(plan);
+        assertTrue(pdf.contains(actualText("Partial totals")));
+        assertTrue(pdf.contains(actualText("Coffee")));
+    }
+
+    @Test
+    void continuedPdfPagesRepeatTheLedgerHeadingAndKeepEveryTransaction() throws Exception {
+        var plan = plan("Travel", END);
+        for (int i = 0; i < 32; i++) {
+            add(plan, START, 500, "USD", "Receipt " + i);
+        }
+        String pdf = exportPdf(plan);
+        assertTrue(pdf.contains(actualText("Page 2")));
+        String heading = actualText("Transactions (32)");
+        assertTrue(pdf.indexOf(heading) < pdf.lastIndexOf(heading));
+        assertTrue(pdf.contains(actualText("Limit exceeded")));
+        assertTrue(pdf.contains(actualText("-$60.00")));
+        for (int i = 0; i < 32; i++) {
+            assertTrue(pdf.contains(actualText("Receipt " + i)));
+        }
+    }
+
+    private String exportPdf(BudgetPlan plan) throws Exception {
+        Path file = folder.resolve("statement.pdf");
+        reports.export(plan.id(), Language.ENGLISH, BudgetReportService.Format.PDF, file);
+        return Files.readString(file, StandardCharsets.ISO_8859_1);
+    }
+
+    private static String actualText(String line) {
+        return "/ActualText <FEFF" + HexFormat.of().formatHex(line.getBytes(StandardCharsets.UTF_16BE)) + ">";
     }
 
     private BudgetPlan plan(String name, LocalDate end) throws Exception {

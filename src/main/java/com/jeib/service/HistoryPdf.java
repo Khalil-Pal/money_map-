@@ -4,9 +4,9 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.font.LineBreakMeasurer;
 import java.awt.font.TextAttribute;
+import java.awt.font.TextLayout;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
 import java.io.ByteArrayOutputStream;
@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.DeflaterOutputStream;
 
-/** Writes paginated grayscale pages. Java2D handles Unicode shaping and bidirectional text. */
+/** Writes paginated history and budget reports. Java2D handles Unicode shaping and bidirectional text. */
 final class HistoryPdf implements AutoCloseable {
 
-    private static final int WIDTH = 1190;
-    private static final int HEIGHT = 1684;
+    static final int WIDTH = 1190;
+    static final int HEIGHT = 1684;
     private static final int MARGIN = 96;
     private static final Font BODY = new Font(Font.SANS_SERIF, Font.PLAIN, 23);
     private static final Font HEADING = BODY.deriveFont(Font.BOLD, 32);
@@ -53,55 +53,46 @@ final class HistoryPdf implements AutoCloseable {
         newPage();
     }
 
-    void title(String text) throws IOException {
-        paragraph(text, HEADING.deriveFont(50f));
-        y += 10;
+    Graphics2D graphics() {
+        return graphics;
     }
 
-    void pair(String label, String amount) throws IOException {
-        if (y > HEIGHT - MARGIN - 92) {
-            nextPage();
+    /** Measure before drawing so a table row can move to the next page as a unit. */
+    record Line(String text, TextLayout layout) {
+        float height() {
+            return layout.getAscent() + layout.getDescent() + layout.getLeading() + 3;
         }
-        int amountWidth = 270;
-        int labelWidth = WIDTH - 2 * MARGIN - amountWidth - 20;
-        float top = y;
-        paragraph(amount, BODY, rightToLeft ? MARGIN : WIDTH - MARGIN - amountWidth,
-                amountWidth, false, !rightToLeft);
-        float amountBottom = y;
-        y = top;
-        paragraph(label, BODY, rightToLeft ? WIDTH - MARGIN - labelWidth : MARGIN,
-                labelWidth, rightToLeft, rightToLeft);
-        y = Math.max(y, amountBottom);
     }
 
-    void entry(String label, String amount, String note) throws IOException {
-        pair(label, amount);
-        if (note != null && !note.isBlank()) {
-            graphics.setColor(colors.get("text-secondary"));
-            for (String line : note.split("\\R")) {
-                paragraph(line, BODY.deriveFont(20f));
+    List<Line> lines(String text, Font font, int width, boolean rtl) {
+        List<Line> result = new ArrayList<>();
+        for (String part : text.split("\\R", -1)) {
+            String displayed = part.isBlank() ? " " : part;
+            var attributed = new AttributedString(displayed);
+            attributed.addAttribute(TextAttribute.FONT, font);
+            attributed.addAttribute(TextAttribute.RUN_DIRECTION,
+                    rtl ? TextAttribute.RUN_DIRECTION_RTL : TextAttribute.RUN_DIRECTION_LTR);
+            // A short bidi label with an embedded amount should stay on one line.
+            var full = new TextLayout(attributed.getIterator(), graphics.getFontRenderContext());
+            if (full.getAdvance() <= width) {
+                result.add(new Line(displayed, full));
+                continue;
+            }
+            var measurer = new LineBreakMeasurer(attributed.getIterator(), graphics.getFontRenderContext());
+            while (measurer.getPosition() < displayed.length()) {
+                int first = measurer.getPosition();
+                var layout = measurer.nextLayout(width);
+                result.add(new Line(displayed.substring(first, measurer.getPosition()), layout));
             }
         }
-        y += 6;
-        graphics.setColor(colors.get("border"));
-        graphics.drawLine(MARGIN, (int) y, WIDTH - MARGIN, (int) y);
-        graphics.setColor(colors.get("text-primary"));
-        y += 10;
+        return result;
     }
 
-    void bar(String label, String amount, long value, long maximum, Color color) throws IOException {
-        pair(label, amount);
-        float track = WIDTH - 2 * MARGIN;
-        float fill = track * ((float) value / maximum);
-        graphics.setColor(colors.get("bg-surface-alt"));
-        graphics.fill(new RoundRectangle2D.Float(MARGIN, y + 4, track, 13, 10, 10));
-        if (value > 0) {
-            graphics.setColor(color);
-            graphics.fill(new RoundRectangle2D.Float(rightToLeft ? WIDTH - MARGIN - fill : MARGIN,
-                    y + 4, Math.max(2, fill), 13, 10, 10));
-        }
-        graphics.setColor(colors.get("text-primary"));
-        y += 30;
+    void draw(Line line, float start, float top, int width, boolean alignRight) {
+        float x = alignRight ? start + width - line.layout().getAdvance() : start;
+        float baseline = top + line.layout().getAscent();
+        line.layout().draw(graphics, x, baseline);
+        pageText.add(new AccessibleLine(line.text(), x, baseline));
     }
 
     void heading(String text) throws IOException {
@@ -113,42 +104,22 @@ final class HistoryPdf implements AutoCloseable {
     }
 
     void row(String text) throws IOException {
-        for (String line : text.split("\\R", -1)) {
-            paragraph(line, BODY);
-        }
+        paragraph(text, BODY);
         y += 7;
     }
 
     private void paragraph(String text, Font font) throws IOException {
-        paragraph(text, font, MARGIN, WIDTH - 2 * MARGIN, rightToLeft, rightToLeft);
-    }
-
-    private void paragraph(String text, Font font, int start, int width, boolean rtl, boolean alignRight)
-            throws IOException {
-        String displayed = text.isBlank() ? " " : text;
-        var attributed = new AttributedString(displayed);
-        attributed.addAttribute(TextAttribute.FONT, font);
-        attributed.addAttribute(TextAttribute.RUN_DIRECTION,
-                rtl ? TextAttribute.RUN_DIRECTION_RTL : TextAttribute.RUN_DIRECTION_LTR);
-        var measurer = new LineBreakMeasurer(attributed.getIterator(), graphics.getFontRenderContext());
-        while (measurer.getPosition() < attributed.getIterator().getEndIndex()) {
-            int first = measurer.getPosition();
-            var line = measurer.nextLayout(width);
-            float height = line.getAscent() + line.getDescent() + line.getLeading() + 3;
-            if (y + height > HEIGHT - MARGIN) {
-                Color color = graphics.getColor();
+        int width = WIDTH - 2 * MARGIN;
+        for (Line line : lines(text, font, width, rightToLeft)) {
+            if (y + line.height() > HEIGHT - MARGIN) {
                 nextPage();
-                graphics.setColor(color);
             }
-            float x = alignRight ? start + width - line.getAdvance() : start;
-            float baseline = y + line.getAscent();
-            line.draw(graphics, x, baseline);
-            pageText.add(new AccessibleLine(displayed.substring(first, measurer.getPosition()), x, baseline));
-            y += height;
+            draw(line, MARGIN, y, width, rightToLeft);
+            y += line.height();
         }
     }
 
-    private void nextPage() throws IOException {
+    void nextPage() throws IOException {
         writePage();
         newPage();
     }

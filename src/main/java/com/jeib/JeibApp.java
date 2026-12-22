@@ -207,7 +207,7 @@ public class JeibApp extends Application {
                 return new CategoriesController(categoriesPage, dialogs);
             }
             if (type == BudgetsController.class) {
-                return new BudgetsController(budgets, dialogs, plans, () -> openPlan.accept(false));
+                return new BudgetsController(budgets, dialogs, plans, navigation, () -> openPlan.accept(false));
             }
             if (type == CalendarController.class) {
                 return new CalendarController(calendar, dialogs, plans);

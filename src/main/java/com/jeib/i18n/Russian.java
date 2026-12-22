@@ -365,6 +365,13 @@ final class Russian {
         messages.put("Database ready · {0} categories · {1}", "База данных готова · категорий: {0} · {1}");
         messages.put("Couldn't open the database: {0}", "Не удалось открыть базу данных: {0}");
         messages.put("Budget report", "Отчёт по бюджету");
+        messages.put("Share", "Доля");
+        messages.put("n.a.", "н/д");
+        messages.put("{0} ({1})", "{0} ({1})");
+        messages.put("Transactions ({0})", "Операции ({0})");
+        messages.put("Budget used", "Использовано бюджета");
+        messages.put("Partial totals", "Неполные итоги");
+        messages.put("Page {0}", "Страница {0}");
         messages.put("Export a spending summary, charts, and all transactions linked to a completed plan.",
                 "Экспортируйте сводку расходов, диаграммы и все операции завершённого плана.");
         messages.put("Export Excel", "Экспорт в Excel");
