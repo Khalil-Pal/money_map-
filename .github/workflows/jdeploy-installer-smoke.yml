@@ -1,0 +1,93 @@
+name: Verify the Jeib 0.1.2 Windows installer
+
+on:
+  push:
+    branches: [feature/jdeploy-installer-smoke]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-2022
+    timeout-minutes: 14
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+      - name: Download and verify the public installer
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'Jeib.Installer-win-x64-0.1.2_26I3.exe'
+          $url = 'https://github.com/Khalil-Pal/money_map-/releases/download/v0.1.2/Jeib.Installer-win-x64-0.1.2_26I3.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -TimeoutSec 60 -MaximumRetryCount 2
+          if ((Get-FileHash -LiteralPath $installer).Hash -ine 'a3c85763b86ff1b01de2b2b94c6f06db1e3bc6d2f342104f20a9a579603d4bea') {
+              throw 'The downloaded installer does not match the published digest.'
+          }
+          "JEIB_INSTALLER=$installer" >> $env:GITHUB_ENV
+      - name: Install Jeib in a fresh Windows environment
+        run: |
+          $stdout = Join-Path $env:RUNNER_TEMP 'jeib-install-out.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'jeib-install-err.log'
+          $process = Start-Process -FilePath $env:JEIB_INSTALLER -ArgumentList 'install' -PassThru -WindowStyle Hidden `
+              -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
+              -Environment @{JDEPLOY_HEADLESS='true'; JDEPLOY_HEADLESS_STRICT='true'}
+          try {
+              if (-not $process.WaitForExit(360000)) { throw 'Jeib installer timed out.' }
+              if ($process.ExitCode -ne 0) { throw "Jeib installer returned $($process.ExitCode)." }
+          } finally {
+              if (-not $process.HasExited) { $process.Kill($true) }
+              Get-Content $stdout, $stderr -Tail 80
+              $logs = Join-Path $env:USERPROFILE '.jdeploy/log'
+              if (Test-Path $logs) {
+                  Get-ChildItem $logs -File -Recurse -Filter '*install*.log' | ForEach-Object {
+                      Get-Content -LiteralPath $_.FullName -Tail 40
+                  }
+              }
+          }
+          $apps = @("$env:USERPROFILE/.jdeploy/apps", "$env:LOCALAPPDATA/Programs") | Where-Object { Test-Path $_ }
+          $jeib = Get-ChildItem -LiteralPath $apps -Recurse -File -Filter Jeib.exe | Select-Object -First 1
+          if (-not $jeib) { throw 'The installer did not create an installed Jeib launcher.' }
+          "JEIB_LAUNCHER=$($jeib.FullName)" >> $env:GITHUB_ENV
+      - name: Launch the installed app and check its database
+        run: |
+          $appData = Join-Path $env:RUNNER_TEMP 'jeib-appdata'
+          New-Item -ItemType Directory -Force $appData | Out-Null
+          $stdout = Join-Path $env:RUNNER_TEMP 'jeib-launch-out.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'jeib-launch-err.log'
+          $process = Start-Process -FilePath $env:JEIB_LAUNCHER -PassThru -WindowStyle Hidden `
+              -Environment @{APPDATA=$appData} -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+              $deadline = (Get-Date).AddSeconds(180)
+              do {
+                  if (Test-Path "$appData/Jeib/backups/*.db") { break }
+                  if ($process.HasExited) { throw "Installed Jeib returned $($process.ExitCode) before opening its database." }
+                  Start-Sleep -Seconds 2
+              } while ((Get-Date) -lt $deadline)
+              if (-not (Test-Path "$appData/Jeib/backups/*.db")) { throw 'Jeib did not complete startup and create a database backup.' }
+              python -c "import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); assert db.execute('pragma quick_check').fetchone() == ('ok',); assert db.execute('select count(*) from flyway_schema_history where success').fetchone()[0] >= 5; print('Installed Jeib opened a healthy database.')" "$appData/Jeib/jeib.db"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+              if (-not $process.HasExited) { $process.Kill($true) }
+              Get-Content $stdout, $stderr -Tail 60
+          }
+      - name: Check that the installed launcher can reach the update feed
+        run: |
+          $stdout = Join-Path $env:RUNNER_TEMP 'jeib-update-out.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'jeib-update-err.log'
+          $process = Start-Process -FilePath $env:JEIB_LAUNCHER -ArgumentList '--jdeploy:update' -PassThru -WindowStyle Hidden `
+              -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+              if (-not $process.WaitForExit(90000)) { throw 'The update check timed out.' }
+              $output = Get-Content $stdout, $stderr -Raw
+              if ($process.ExitCode -ne 0 -or ($output -join "`n") -notmatch 'Already up to date.*0\.1\.2') {
+                  throw 'The launcher did not confirm the installed version is up to date.'
+              }
+          } finally {
+              if (-not $process.HasExited) { $process.Kill($true) }
+              Get-Content $stdout, $stderr -Tail 60
+          }
