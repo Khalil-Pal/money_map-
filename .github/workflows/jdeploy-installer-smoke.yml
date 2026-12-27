@@ -1,8 +1,8 @@
-name: Verify the Jeib 0.1.2 Windows installer
+name: Verify Jeib updates from v0.1.2 to v0.1.3
 
 on:
   push:
-    branches: [feature/jdeploy-installer-smoke]
+    branches: [feature/jdeploy-update-smoke]
 
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
 jobs:
   install:
     runs-on: windows-2022
-    timeout-minutes: 14
+    timeout-minutes: 24
     defaults:
       run:
         shell: pwsh
@@ -57,6 +57,7 @@ jobs:
         run: |
           $appData = Join-Path $env:RUNNER_TEMP 'jeib-appdata'
           New-Item -ItemType Directory -Force $appData | Out-Null
+          "JEIB_APPDATA=$appData" >> $env:GITHUB_ENV
           $stdout = Join-Path $env:RUNNER_TEMP 'jeib-launch-out.log'
           $stderr = Join-Path $env:RUNNER_TEMP 'jeib-launch-err.log'
           $process = Start-Process -FilePath $env:JEIB_LAUNCHER -PassThru -WindowStyle Hidden `
@@ -75,7 +76,7 @@ jobs:
               if (-not $process.HasExited) { $process.Kill($true) }
               Get-Content $stdout, $stderr -Tail 60
           }
-      - name: Check that the installed launcher can reach the update feed
+      - name: Confirm the starting version is v0.1.2
         run: |
           $stdout = Join-Path $env:RUNNER_TEMP 'jeib-update-out.log'
           $stderr = Join-Path $env:RUNNER_TEMP 'jeib-update-err.log'
@@ -85,9 +86,110 @@ jobs:
               if (-not $process.WaitForExit(90000)) { throw 'The update check timed out.' }
               $output = Get-Content $stdout, $stderr -Raw
               if ($process.ExitCode -ne 0 -or ($output -join "`n") -notmatch 'Already up to date.*0\.1\.2') {
-                  throw 'The launcher did not confirm the installed version is up to date.'
+                  throw 'The launcher did not confirm the starting version.'
               }
           } finally {
               if (-not $process.HasExited) { $process.Kill($true) }
               Get-Content $stdout, $stderr -Tail 60
           }
+      - name: Save a budget and an expense in the v0.1.2 database
+        run: |
+          @'
+          import sqlite3
+          import sys
+          from datetime import date, datetime, timezone
+
+          plan = "38df1300-1c53-47c0-9f35-533ae16a2a12"
+          expense = "38df1300-1c53-47c0-9f35-533ae16a2a13"
+          today = date.today().isoformat()
+          timestamp = datetime.now(timezone.utc).isoformat()
+          with sqlite3.connect(sys.argv[1]) as db:
+              db.execute("PRAGMA foreign_keys=ON")
+              category = db.execute("SELECT id FROM categories WHERE kind='EXPENSE' AND deleted=0 LIMIT 1").fetchone()[0]
+              db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('main_currency', 'USD')")
+              db.execute("INSERT INTO budget_plans (id, name, start_date, end_date, limit_amount, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'USD', ?, ?)",
+                         (plan, "Update test budget", today, today, 25000, timestamp, timestamp))
+              db.execute("INSERT INTO budget_plan_categories (plan_id, category_id) VALUES (?, ?)", (plan, category))
+              db.execute("INSERT INTO transactions (id, category_id, type, amount, currency, occurred_on, note, created_at, updated_at, budget_plan_id) VALUES (?, ?, 'EXPENSE', ?, 'USD', ?, ?, ?, ?, ?)",
+                         (expense, category, 1250, today, "Keep this expense", timestamp, timestamp, plan))
+          print("Saved the v0.1.2 test budget and linked expense.")
+          '@ | python - "$env:JEIB_APPDATA/Jeib/jeib.db"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -LiteralPath "$env:JEIB_APPDATA/Jeib/backups" -File -Filter '*.db' | ForEach-Object {
+              Move-Item -LiteralPath $_.FullName -Destination (Join-Path $env:RUNNER_TEMP "v012-$($_.Name)")
+          }
+      - name: Wait for the v0.1.3 stable release and app package
+        run: |
+          Write-Host 'The installed v0.1.2 app and budget are ready for the update.'
+          $feedUrl = 'https://github.com/Khalil-Pal/money_map-/releases/download/jdeploy/package-info.json'
+          $release = 'https://github.com/Khalil-Pal/money_map-/releases/download/v0.1.3'
+          $deadline = (Get-Date).AddMinutes(13)
+          while ((Get-Date) -lt $deadline) {
+              try {
+                  $feed = Invoke-RestMethod -Uri $feedUrl -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 12
+                  $platform = $feed.versions.'0.1.3'.jdeploy.artifacts.'win-x64'
+                  if ($feed.'dist-tags'.latest -eq '0.1.3' -and $platform.url) {
+                      $null = Invoke-WebRequest -Method Head -Uri $platform.url -TimeoutSec 12
+                      $null = Invoke-WebRequest -Method Head -Uri "$release/jeib-0.1.3.tgz" -TimeoutSec 12
+                      Write-Host 'The v0.1.3 update feed and package are available.'
+                      exit 0
+                  }
+              } catch {
+                  Write-Host "Waiting for the release assets ($($_.Exception.Message))."
+              }
+              Start-Sleep -Seconds 10
+          }
+          throw 'The v0.1.3 package did not become available in time.'
+      - name: Reopen the same installation and verify the updated app and database
+        run: |
+          $stdout = Join-Path $env:RUNNER_TEMP 'jeib-upgrade-out.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'jeib-upgrade-err.log'
+          $process = Start-Process -FilePath $env:JEIB_LAUNCHER -PassThru -WindowStyle Hidden `
+              -Environment @{APPDATA=$env:JEIB_APPDATA} -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $backup = $null
+          $java = $null
+          try {
+              $deadline = (Get-Date).AddSeconds(220)
+              do {
+                  $java = Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" |
+                      Where-Object { $_.CommandLine -match 'Jeib\.jar' -and $_.CommandLine -match 'jdeploy\.app\.version=0\.1\.3(?:"|\s|$)' } |
+                      Select-Object -First 1
+                  if (Test-Path "$env:JEIB_APPDATA/Jeib/backups") {
+                      $backup = Get-ChildItem -LiteralPath "$env:JEIB_APPDATA/Jeib/backups" -File -Filter '*.db' |
+                          Select-Object -First 1
+                  }
+                  if ($java -and $backup) { break }
+                  if ($process.HasExited) { throw "Jeib exited with code $($process.ExitCode) during the update." }
+                  Start-Sleep -Seconds 2
+              } while ((Get-Date) -lt $deadline)
+              if (-not ($java -and $backup)) { throw 'The v0.1.2 shortcut did not launch v0.1.3 and create a database backup.' }
+              @'
+          import sqlite3
+          import sys
+
+          for path in sys.argv[1:]:
+              with sqlite3.connect(path) as db:
+                  assert db.execute("PRAGMA quick_check").fetchone() == ("ok",)
+                  row = db.execute("SELECT p.name, p.limit_amount, t.amount, t.note FROM budget_plans p JOIN transactions t ON t.budget_plan_id=p.id JOIN budget_plan_categories c ON c.plan_id=p.id AND c.category_id=t.category_id WHERE p.id='38df1300-1c53-47c0-9f35-533ae16a2a12' AND p.deleted=0 AND t.deleted=0").fetchone()
+                  assert row == ("Update test budget", 25000, 1250, "Keep this expense"), row
+          print("Automatic v0.1.3 update preserved the budget, category link, and expense in the database and backup.")
+          '@ | python - "$env:JEIB_APPDATA/Jeib/jeib.db" $backup.FullName
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+              if (-not $process.HasExited) { $process.Kill($true) }
+              Get-Content $stdout, $stderr -Tail 60
+          }
+      - name: Check the published Windows installer and splash
+        run: |
+          $release = Invoke-RestMethod 'https://api.github.com/repos/Khalil-Pal/money_map-/releases/tags/v0.1.3' -TimeoutSec 30
+          $installer = $release.assets | Where-Object name -Match '^Jeib\.Installer-win-x64-0\.1\.3.*\.exe$' | Select-Object -First 1
+          $splash = $release.assets | Where-Object name -EQ 'launcher-splash.html' | Select-Object -First 1
+          if (-not ($installer -and $splash)) { throw 'The Windows installer or custom splash is missing.' }
+          $installerFile = Join-Path $env:RUNNER_TEMP $installer.name
+          Invoke-WebRequest $installer.browser_download_url -OutFile $installerFile -TimeoutSec 60
+          if ("sha256:$((Get-FileHash -LiteralPath $installerFile).Hash.ToLowerInvariant())" -ne $installer.digest) {
+              throw 'The installer download does not match the GitHub digest.'
+          }
+          $html = (Invoke-WebRequest $splash.browser_download_url -TimeoutSec 30).Content
+          if ($html -notmatch 'data:image/png;base64,' -or $html -match '@JEIB_') { throw 'The published splash is missing its branded assets.' }
+          Write-Host "Verified the v0.1.3 public installer and branded splash."
