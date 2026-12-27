@@ -79,6 +79,16 @@
     </VBox>
 
     <VBox styleClass="card,settings-card">
+        <Label text="%App updates" styleClass="card-title"/>
+        <Label fx:id="installedVersion" styleClass="muted"/>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button fx:id="checkUpdates" text="%Check for updates" styleClass="button-secondary"/>
+            <Button fx:id="installUpdate" styleClass="button-primary"/>
+        </HBox>
+        <Label fx:id="updateStatus" wrapText="true"/>
+    </VBox>
+
+    <VBox styleClass="card,settings-card">
         <Label text="%Help" styleClass="card-title"/>
         <Button fx:id="feedbackSupport" text="%Feedback &amp; Support" styleClass="button-secondary"/>
     </VBox>

@@ -273,6 +273,18 @@ final class Russian {
         messages.put("Previous year", "Предыдущий год");
         messages.put("Next year", "Следующий год");
         messages.put("Feedback & Support", "Обратная связь и поддержка");
+        messages.put("App updates", "Обновления приложения");
+        messages.put("Installed version {0}", "Установленная версия {0}");
+        messages.put("Check for updates", "Проверить обновления");
+        messages.put("Checking for updates…", "Поиск обновлений…");
+        messages.put("Jeib is up to date.", "У вас последняя версия Jeib.");
+        messages.put("Version {0} is available.", "Доступна версия {0}.");
+        messages.put("Update and restart", "Обновить и перезапустить");
+        messages.put("Installing the update. Jeib will restart when it’s ready.", "Устанавливается обновление. По завершении Jeib перезапустится.");
+        messages.put("Couldn’t check for updates. Check your connection and try again.", "Не удалось проверить обновления. Проверьте подключение к интернету и попробуйте снова.");
+        messages.put("Couldn’t install the update. Try again.", "Не удалось установить обновление. Попробуйте снова.");
+        messages.put("Open download page", "Открыть страницу загрузки");
+        messages.put("Couldn’t open the releases page.", "Не удалось открыть страницу релизов.");
         messages.put("Jeib uses your system language until you choose one here.", "Jeib использует язык системы, пока вы не выберете другой здесь.");
         messages.put("Budget plans", "Бюджетные планы");
         messages.put("Budget plan", "Бюджетный план");

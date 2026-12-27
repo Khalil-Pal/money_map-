@@ -357,6 +357,18 @@ final class Arabic {
         m.put("Previous year", "السنة السابقة");
         m.put("Next year", "السنة التالية");
         m.put("Feedback & Support", "الملاحظات والدعم");
+        m.put("App updates", "تحديثات التطبيق");
+        m.put("Installed version {0}", "الإصدار المثبّت {0}");
+        m.put("Check for updates", "التحقق من وجود تحديثات");
+        m.put("Checking for updates…", "جارٍ التحقق من وجود تحديثات…");
+        m.put("Jeib is up to date.", "لديك أحدث إصدار من جيب.");
+        m.put("Version {0} is available.", "الإصدار {0} متاح.");
+        m.put("Update and restart", "تحديث وإعادة التشغيل");
+        m.put("Installing the update. Jeib will restart when it’s ready.", "جارٍ تثبيت التحديث. سيُعاد تشغيل جيب عند اكتماله.");
+        m.put("Couldn’t check for updates. Check your connection and try again.", "تعذّر التحقق من التحديثات. تحقّق من الاتصال بالإنترنت وحاول مجددًا.");
+        m.put("Couldn’t install the update. Try again.", "تعذّر تثبيت التحديث. حاول مجددًا.");
+        m.put("Open download page", "فتح صفحة التنزيل");
+        m.put("Couldn’t open the releases page.", "تعذّر فتح صفحة الإصدارات.");
         m.put("Jeib uses your system language until you choose one here.", "يستخدم جيب لغة النظام إلى أن تختار لغة هنا.");
         m.put("Budget plans", "خطط الميزانية");
         m.put("Budget plan", "خطة الميزانية");

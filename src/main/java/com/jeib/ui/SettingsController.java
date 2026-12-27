@@ -24,6 +24,7 @@ public final class SettingsController {
     private final LanguageSwitcher languages;
     private final BackupsViewModel backups;
     private final Toasts toasts;
+    private final UpdatesViewModel updates;
     private final Runnable openTransactionReset;
 
     @FXML private HBox languageBox;
@@ -49,6 +50,10 @@ public final class SettingsController {
     @FXML private Button backupNow;
     @FXML private Button openBackups;
     @FXML private Button feedbackSupport;
+    @FXML private Label installedVersion;
+    @FXML private Button checkUpdates;
+    @FXML private Button installUpdate;
+    @FXML private Label updateStatus;
     @FXML private Button deleteAllTransactions;
 
     private final ToggleGroup themeGroup = new ToggleGroup();
@@ -57,13 +62,14 @@ public final class SettingsController {
 
     public SettingsController(SettingsViewModel viewModel, MainViewModel main, Path dataFile,
                               LanguageSwitcher languages, BackupsViewModel backups, Toasts toasts,
-                              Runnable openTransactionReset) {
+                              UpdatesViewModel updates, Runnable openTransactionReset) {
         this.viewModel = viewModel;
         this.main = main;
         this.dataFile = dataFile;
         this.languages = languages;
         this.backups = backups;
         this.toasts = toasts;
+        this.updates = updates;
         this.openTransactionReset = openTransactionReset;
     }
 
@@ -136,9 +142,27 @@ public final class SettingsController {
         dataPath.setText(dataFile.toString());
         openDataFolder.setOnAction(event -> Links.openFolder(dataFile.getParent()));
         wireBackups();
+        wireUpdates();
         feedbackSupport.setOnAction(event -> Dialogs.feedbackAndSupport(toasts));
         deleteAllTransactions.disableProperty().bind(main.readyProperty().not().or(backups.busyProperty()));
         deleteAllTransactions.setOnAction(event -> openTransactionReset.run());
+    }
+
+    private void wireUpdates() {
+        installedVersion.setText(updates.installedVersion());
+        checkUpdates.disableProperty().bind(updates.busyProperty());
+        checkUpdates.setOnAction(event -> updates.check());
+        installUpdate.disableProperty().bind(updates.busyProperty());
+        installUpdate.visibleProperty().bind(updates.availableProperty().isNotNull());
+        installUpdate.managedProperty().bind(installUpdate.visibleProperty());
+        installUpdate.textProperty().bind(Bindings.createStringBinding(() -> {
+            var release = updates.availableProperty().get();
+            return release != null && release.canInstall() ? t("Update and restart") : t("Open download page");
+        }, updates.availableProperty()));
+        installUpdate.setOnAction(event -> updates.update());
+        updateStatus.textProperty().bind(updates.statusProperty());
+        updateStatus.visibleProperty().bind(updates.statusProperty().isNotEmpty());
+        updateStatus.managedProperty().bind(updateStatus.visibleProperty());
     }
 
     private void wireBackups() {

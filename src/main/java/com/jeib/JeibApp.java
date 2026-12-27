@@ -23,6 +23,7 @@ import com.jeib.service.TransactionCommands;
 import com.jeib.service.TransactionHistoryReset;
 import com.jeib.service.TransactionService;
 import com.jeib.service.UndoManager;
+import com.jeib.service.UpdateService;
 import com.jeib.ui.BackupsViewModel;
 import com.jeib.ui.BudgetsController;
 import com.jeib.ui.BudgetPlansViewModel;
@@ -55,6 +56,7 @@ import com.jeib.ui.Toasts;
 import com.jeib.ui.TransactionDialogViewModel;
 import com.jeib.ui.TransactionsController;
 import com.jeib.ui.TransactionsViewModel;
+import com.jeib.ui.UpdatesViewModel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
@@ -148,6 +150,7 @@ public class JeibApp extends Application {
         });
         HistoryViewModel history = new HistoryViewModel(transactionCommands.history(), dataChanged, toasts::show);
         SettingsViewModel settings = new SettingsViewModel(currencyService, budgetService, dataChanged, toasts::show);
+        UpdatesViewModel updates = new UpdatesViewModel(new UpdateService());
         dataChanged.listen(settings::load); // a rate can also change in the transaction dialog
         // After a restore every view-model must read the new file: rebuild the window like a language switch.
         BackupsViewModel backups = new BackupsViewModel(new BackupService(database, clock),
@@ -194,7 +197,7 @@ public class JeibApp extends Application {
                 return new DashboardController(navigation, plans, () -> openPlan.accept(false));
             }
             if (type == SettingsController.class) {
-                return new SettingsController(settings, main, database.file(), languages, backups, toasts,
+                return new SettingsController(settings, main, database.file(), languages, backups, toasts, updates,
                         () -> dialogs.openTransactionReset(historyReset));
             }
             if (type == RecurringController.class) {
