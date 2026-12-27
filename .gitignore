@@ -1,6 +1,9 @@
 # Build output
 target/
 dist/
+/jdeploy/
+/jdeploy-bundle/
+/icon.png
 
 # IDE
 .idea/

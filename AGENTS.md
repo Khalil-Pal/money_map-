@@ -113,6 +113,36 @@ Khalil must be able to explain every line of core logic in a job interview.
 - All Dec 1 scope is built: categories, transactions, quick-add, undo/redo, limits, dashboard,
   currencies, backups + crash log, settings, localization, and packaging.
 - The first Windows build was published as GitHub release `v0.1.0`.
+- The November 29 Windows build was published on GitHub as `windows-2026-11-29`.
+  It offers `Jeib-Setup-x64.exe` as the primary download and `Jeib-Windows-x64.zip` as a portable
+  copy of the same build. Java is included. All 303 tests passed, both uploads matched the verified
+  local files, and the public setup URL returned HTTP 200. The app displays `0.1.0`.
+- GitHub release `v0.1.1` is public and marked latest. Its `Jeib-Setup-0.1.1-x64.exe` asset
+  has the same SHA-256 as the local installer, and Khalil confirmed the download works.
+  `dist/Jeib-Setup-0.1.1-x64.exe` is the only installer kept in the project folder.
+  It uses the source from `fc0cf0d`, which is included in GitHub's `main`, with Maven and
+  app versions set to 0.1.1 in the build copy. All 309 tests passed. The unsigned installer
+  bundles Java 21 and uses the existing MSI upgrade identity, with Desktop and Start menu
+  shortcuts. Windows Installer extracted the embedded payload and the packaged app opened a
+  copy of the old sample database, preserving two plans and four transactions. PDF and Excel
+  exports worked with the bundled runtime. An interactive in-place upgrade remains untested.
+- `dist/jdeploy-preview/` stages that build's executable JAR and Windows dependencies for a jDeploy
+  trial. The staged JAR launched on Java 21 with isolated app data.
+- `feature/jdeploy-updates` prepares v0.1.2 for jDeploy on Windows x64. Publishing a matching stable
+  GitHub release runs the Maven tests and uploads the installer and jDeploy update metadata.
+  Settings can check the stable update feed and ask the Windows launcher to install and restart.
+  All 311 Maven tests passed. The v0.1.2 jDeploy bundle opened an isolated copy of the v0.1.1 sample
+  database. Two plans, their category links, four transactions, and preferences matched the original
+  after launch and in the new backup. The update controls were exercised in all three app languages
+  with simulated feed responses. A test launcher verified that Jeib stays open after a failed
+  update and restarts after success. The pinned Windows launcher accepted the native update command
+  in local test mode. Public installer delivery and an update between two published jDeploy versions
+  remain unverified.
+- Partner Center validated the first Microsoft Store MSIX (`1.0.0.0`, x64). The submission is
+  in draft and account verification is blocking certification. Pricing, properties, and age ratings
+  show complete. The `dist/store-listing/Jeib-Store-Import/` folder contains the filled Partner Center
+  CSV and 1440 × 900 screenshots in English, Arabic, and Russian, ready for import and portal validation.
+  The privacy policy draft is in `dist/store-listing/`. The installed MSIX upgrade test is pending.
 - Calendar has Month, Week, and Year views, a mini calendar, and a list of today's operations.
   The day grid shows transactions and the start and end dates of named budget plans. Choose a day
   to see notes and edit transactions. The day's list groups by category and puts the two built-in
@@ -144,7 +174,7 @@ Khalil must be able to explain every line of core logic in a job interview.
   and Russian samples in Excel and rendered PDFs. All 309 tests passed.
 - The Accounts placeholder is hidden while the feature is deferred. A video guide is future work.
 - `Jeib.exe` app image is built by `scripts/package-windows.ps1` (76 MB; zip 59 MB). Not code-signed (SmartScreen warns once).
-- Known gaps: Inter font not bundled (falls back to Segoe UI); no real installer (needs WiX); Java 8 shim on PATH.
+- Known gaps: Inter font not bundled (falls back to Segoe UI); Java 8 shim on PATH.
 
 ## Next steps, in order
 
@@ -152,7 +182,7 @@ Khalil must be able to explain every line of core logic in a job interview.
 2. Calendar-month reports independent of named plans. Needed before Dec 31.
 3. Design overhaul (after Dec 1).
 4. Re-plan the rest of v1.0 (target Dec 20, 2026): multiple accounts, recurring payments, CSV import, search/filters,
-   forecast, password lock + SQLCipher, auto-update check.
+   forecast, password lock + SQLCipher, and a live jDeploy update check between published versions.
 5. Phase 3 (Dec 21 onward): Spring Boot sync backend (v2.0).
 
 More history and decisions: `HANDOFF.md`, `docs/user-research.md`, `CLAUDE.md`.

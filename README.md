@@ -24,13 +24,11 @@ still spend each day. In English, Arabic, and Russian.</p>
 
 ## Download (Windows)
 
-1. Open the [Releases page](https://github.com/Khalil-Pal/money_map-/releases).
-2. Download **Jeib-0.1.0-windows.zip**.
-3. Right-click the zip and choose **Extract All**, then **Extract**.
-4. Open the **Jeib** folder and double-click **Jeib.exe**. You don't need to install Java.
-5. If Windows says **"Windows protected your PC"**, click **More info**, then **Run anyway**. This only
-   happens the first time, because the test build isn't signed yet.
-6. Choose your language and main currency, and start adding.
+1. Open the [latest Windows release](https://github.com/Khalil-Pal/money_map-/releases/latest).
+2. Download and run the Windows x64 installer. If it comes in a ZIP file, extract it first. The installer handles Java.
+3. Starting with v0.1.2, use the jDeploy installer and leave automatic updates enabled. Jeib checks for updates when you open it from its shortcut. You can also use **Settings → App updates → Check for updates**.
+
+If you installed an earlier version, install the jDeploy edition once under the same Windows account. It opens your existing budgets and transactions from `%APPDATA%\Jeib\jeib.db`.
 
 For feedback or help, open **Settings → Help → Feedback & Support**.
 
@@ -43,3 +41,9 @@ mvnw.cmd javafx:run                                                   # run the 
 mvnw.cmd test                                                         # run the tests
 powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1  # build the zip
 ```
+
+## Release a Windows update
+
+1. Set the same version in `pom.xml`, `package.json`, and `AppInfo.java`. Merge the changes into `main`.
+2. In [GitHub Releases](https://github.com/Khalil-Pal/money_map-/releases), publish a regular release with the matching tag, such as `v0.1.2`, targeting `main`.
+3. Wait for [Publish Jeib for Windows](https://github.com/Khalil-Pal/money_map-/actions/workflows/jdeploy.yml) to finish. It runs the Maven tests, attaches the Windows x64 installer, and publishes jDeploy's update metadata. Keep the `jdeploy` release because installed copies use it as their update feed.

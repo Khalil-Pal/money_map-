@@ -1,0 +1,25 @@
+{
+  "name": "jeib",
+  "version": "0.1.2",
+  "description": "A local-first Windows app to plan, track, and review your spending.",
+  "author": "Khalil Housheya",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Khalil-Pal/money_map-"
+  },
+  "files": ["jdeploy-bundle"],
+  "jdeploy": {
+    "title": "Jeib",
+    "jar": "target/libs/Jeib.jar",
+    "javaVersion": "21",
+    "javafx": false,
+    "jdk": false,
+    "generateLegacyBundles": false,
+    "artifacts": {
+      "win-x64": { "enabled": true }
+    },
+    "downloadPage": {
+      "platforms": ["windows-x64"]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+name: Publish Jeib for Windows
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: jdeploy-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Khalil-Pal/money_map-' && !github.event.release.prerelease && startsWith(github.ref_name, 'v')
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          architecture: x64
+          cache: maven
+      - name: Validate release version
+        shell: pwsh
+        run: |
+          $package = Get-Content -Raw package.json | ConvertFrom-Json
+          [xml]$pom = Get-Content -Raw pom.xml
+          $appInfo = Get-Content -Raw src/main/java/com/jeib/service/AppInfo.java
+          $version = $package.version
+          if ($version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
+              "v$version".Length -gt 16 -or
+              $env:GITHUB_REF_NAME -cne "v$version" -or $pom.project.version -cne $version -or
+              -not $appInfo.Contains("VERSION = `"$version`";")) {
+              throw 'The release tag, package.json, pom.xml, and AppInfo must use the same stable version.'
+          }
+      - name: Build and test Jeib
+        shell: pwsh
+        run: |
+          .\mvnw.cmd -B package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $package = Get-Content -Raw package.json | ConvertFrom-Json
+          Copy-Item -LiteralPath "target/jeib-$($package.version).jar" -Destination $package.jdeploy.jar
+          Copy-Item -LiteralPath jeib-logo-rounded.png -Destination icon.png
+      - name: Publish with jDeploy
+        uses: shannah/jdeploy@81273524df925e2078ea9063ff35b7f9ffe777bc # v6.1.12
+        with:
+          github_token: ${{ github.token }}
+          jdeploy_version: '6.1.12'
