@@ -45,6 +45,12 @@ jobs:
           $package = Get-Content -Raw package.json | ConvertFrom-Json
           Copy-Item -LiteralPath "target/jeib-$($package.version).jar" -Destination $package.jdeploy.jar
           Copy-Item -LiteralPath jeib-logo-rounded.png -Destination icon.png
+          $logo = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path icon.png).Path))
+          $brand = Select-String -Path src/main/resources/com/jeib/ui/styles/theme-light.css `
+              -Pattern '^\s*-primary:\s*(#[0-9A-Fa-f]{6});'
+          $splash = Get-Content -Raw packaging/jdeploy-splash.html
+          $splash.Replace('@JEIB_LOGO@', $logo).Replace('@JEIB_PRIMARY@', $brand.Matches[0].Groups[1].Value) |
+              Set-Content -Encoding utf8NoBOM launcher-splash.html
       - name: Publish with jDeploy
         uses: shannah/jdeploy@81273524df925e2078ea9063ff35b7f9ffe777bc # v6.1.12
         with:

@@ -13,6 +13,39 @@
     -fx-text-fill: -text-primary;
 }
 
+.startup-card {
+    -fx-alignment: center;
+    -fx-spacing: 12;
+    -fx-padding: 32 36;
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+}
+
+.startup-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+
+.startup-progress {
+    -fx-pref-height: 4;
+    -fx-min-height: 4;
+    -fx-max-height: 4;
+    -fx-indeterminate-bar-length: 48;
+    -fx-indeterminate-bar-animation-time: 1.15;
+}
+
+.startup-progress > .track,
+.startup-progress > .bar {
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 0;
+}
+
+.startup-progress > .track { -fx-background-color: -bg-surface-alt; }
+.startup-progress > .bar { -fx-background-color: -primary; }
+
 /* Icons: Lucide-style strokes that follow the text color of their control. */
 .icon {
     -fx-fill: transparent;

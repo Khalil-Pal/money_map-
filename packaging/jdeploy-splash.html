@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Jeib</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --accent: @JEIB_PRIMARY@;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            box-sizing: border-box;
+            min-height: 100vh;
+            margin: 0;
+            padding: 22px;
+            background: Canvas;
+            color: CanvasText;
+            font: 16px "Segoe UI Variable", "Segoe UI", sans-serif;
+        }
+
+        main {
+            display: grid;
+            justify-items: center;
+            gap: 12px;
+            width: min(100%, 300px);
+            padding: 26px 0;
+            border: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
+            border-radius: 16px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            font-weight: 650;
+        }
+
+        .track {
+            width: 144px;
+            height: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+            border-radius: 4px;
+            background: color-mix(in srgb, CanvasText 14%, Canvas);
+        }
+
+        .track::before {
+            display: block;
+            width: 40%;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--accent);
+            content: "";
+            animation: loading 1.25s ease-in-out infinite alternate;
+        }
+
+        @keyframes loading {
+            from { transform: translateX(0); }
+            to { transform: translateX(150%); }
+        }
+
+        @media (max-height: 240px) {
+            body { padding: 12px; }
+            main { gap: 8px; padding: 16px 0; }
+            img { width: 48px; height: 48px; }
+            h1 { font-size: 26px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .track::before { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="data:image/png;base64,@JEIB_LOGO@" width="60" height="60" alt="">
+        <h1 id="app-name">Jeib</h1>
+        <div class="track" role="progressbar" aria-labelledby="app-name"></div>
+    </main>
+</body>
+</html>

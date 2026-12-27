@@ -374,6 +374,7 @@ final class Russian {
         messages.put("{0} · Has transactions", "{0} · Есть операции");
         messages.put("Couldn't load the calendar: {0}", "Не удалось загрузить календарь: {0}");
         messages.put("Opening the database…", "Открытие базы данных…");
+        messages.put("Try again", "Повторить попытку");
         messages.put("Database ready · {0} categories · {1}", "База данных готова · категорий: {0} · {1}");
         messages.put("Couldn't open the database: {0}", "Не удалось открыть базу данных: {0}");
         messages.put("Budget report", "Отчёт по бюджету");

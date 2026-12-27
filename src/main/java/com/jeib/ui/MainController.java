@@ -18,6 +18,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.beans.binding.Bindings;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Toggle;
@@ -56,6 +57,10 @@ public final class MainController {
 
     @FXML private StackPane root;
     @FXML private BorderPane appContent;
+    @FXML private StackPane startupLayer;
+    @FXML private Label startupStatus;
+    @FXML private ProgressBar startupProgress;
+    @FXML private Button retryStartup;
     @FXML private StackPane dialogLayer;
     @FXML private StackPane toastLayer;
     @FXML private Button newTransaction;
@@ -110,11 +115,12 @@ public final class MainController {
     private void initialize() {
         dialogHost.attach(dialogLayer, appContent);
         toasts.attach(toastLayer);
+        wireStartup();
         wireQuickAdd();
         // A handler, not an accelerator: a focused text field handles its own Ctrl+Z (undo typing)
         // and consumes it, so the app's undo only runs when the keys weren't used for text.
         root.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
-            if (dialogHost.isOpen()) {
+            if (!viewModel.readyProperty().get() || dialogHost.isOpen()) {
                 return;
             }
             if (UNDO.match(event)) {
@@ -183,6 +189,18 @@ public final class MainController {
                 }
             }
         });
+    }
+
+    private void wireStartup() {
+        appContent.visibleProperty().bind(viewModel.readyProperty());
+        startupLayer.visibleProperty().bind(viewModel.readyProperty().not());
+        startupLayer.managedProperty().bind(startupLayer.visibleProperty());
+        startupStatus.textProperty().bind(viewModel.statusProperty());
+        startupProgress.visibleProperty().bind(viewModel.loadingProperty());
+        startupProgress.managedProperty().bind(startupProgress.visibleProperty());
+        retryStartup.visibleProperty().bind(viewModel.loadingProperty().not());
+        retryStartup.managedProperty().bind(retryStartup.visibleProperty());
+        retryStartup.setOnAction(event -> viewModel.load());
     }
 
     private void wireQuickAdd() {
