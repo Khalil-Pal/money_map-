@@ -49,9 +49,9 @@ public final class MainViewModel {
     private final BooleanProperty ready = new SimpleBooleanProperty(false);
     private final BooleanProperty setupNeeded = new SimpleBooleanProperty(false);
     private boolean currencySetupNeeded;
-    private final ObjectProperty<ThemeMode> themeMode = new SimpleObjectProperty<>(ThemeMode.LIGHT);
+    private final ObjectProperty<ThemeMode> themeMode;
     /** The theme actually shown: the mode, resolved by the clock when it's Automatic. */
-    private final ObjectProperty<Theme> theme = new SimpleObjectProperty<>(Theme.LIGHT);
+    private final ObjectProperty<Theme> theme;
     private final ObjectProperty<YearMonth> month;
     private final ObjectProperty<DateRange> customRange = new SimpleObjectProperty<>();
     private final StringBinding monthLabel;
@@ -59,12 +59,20 @@ public final class MainViewModel {
     /** @param clock decides which month the app opens on */
     public MainViewModel(Database database, CategoryRepository categories, CurrencyService currencies,
                          BudgetPlanRepository budgetPlans, PreferencesService preferences, Clock clock) {
+        this(database, categories, currencies, budgetPlans, preferences, clock, ThemeMode.LIGHT);
+    }
+
+    public MainViewModel(Database database, CategoryRepository categories, CurrencyService currencies,
+                         BudgetPlanRepository budgetPlans, PreferencesService preferences, Clock clock,
+                         ThemeMode initialThemeMode) {
         this.preferences = preferences;
         this.clock = clock;
         this.database = database;
         this.categories = categories;
         this.currencies = currencies;
         this.budgetPlans = budgetPlans;
+        this.themeMode = new SimpleObjectProperty<>(initialThemeMode);
+        this.theme = new SimpleObjectProperty<>(initialThemeMode.resolve(java.time.LocalTime.now(clock)));
         this.month = new SimpleObjectProperty<>(YearMonth.now(clock));
         this.monthLabel = Bindings.createStringBinding(
                 () -> DateTimeFormatter.ofPattern("LLLL yyyy", Messages.locale()).format(month.get()), month);
@@ -103,6 +111,7 @@ public final class MainViewModel {
             status.set(t("Couldn't open the database: {0}", task.getException().getMessage()));
             loading.set(false);
         });
+        status.set(t("Opening the database…"));
         loading.set(true);
         Thread.ofVirtual().name("jeib-load").start(task);
     }

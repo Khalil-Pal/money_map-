@@ -4,6 +4,7 @@ dist/
 /jdeploy/
 /jdeploy-bundle/
 /icon.png
+/launcher-splash.html
 
 # IDE
 .idea/

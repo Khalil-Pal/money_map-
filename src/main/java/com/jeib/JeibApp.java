@@ -53,10 +53,12 @@ import com.jeib.ui.SettingsController;
 import com.jeib.ui.SettingsViewModel;
 import com.jeib.ui.SetupViewModel;
 import com.jeib.ui.Toasts;
+import com.jeib.ui.ThemeMode;
 import com.jeib.ui.TransactionDialogViewModel;
 import com.jeib.ui.TransactionsController;
 import com.jeib.ui.TransactionsViewModel;
 import com.jeib.ui.UpdatesViewModel;
+import com.jeib.ui.WindowsTitleBar;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Clock;
@@ -89,11 +91,12 @@ public class JeibApp extends Application {
      */
     public static MainWindow createMainWindow(Database database, Clock clock, Consumer<Language> rebuildIn,
                                               CrashLog crashLog) throws IOException {
-        return createMainWindow(database, clock, rebuildIn, crashLog, null);
+        return createMainWindow(database, clock, rebuildIn, crashLog, null, ThemeMode.LIGHT);
     }
 
     private static MainWindow createMainWindow(Database database, Clock clock, Consumer<Language> rebuildIn,
-                                               CrashLog crashLog, String selectedPlanId) throws IOException {
+                                               CrashLog crashLog, String selectedPlanId, ThemeMode initialThemeMode)
+            throws IOException {
         // JavaFX's calendar popup gets its month and weekday names from the format locale.
         Locale.setDefault(Locale.Category.FORMAT, Messages.locale());
         PreferencesService preferences = new PreferencesService(new SettingsRepository(database));
@@ -120,7 +123,7 @@ public class JeibApp extends Application {
                 new SavingsGoalRepository(database, clock), categoryService, currencyService, clock));
 
         MainViewModel main = new MainViewModel(database, categoryRepository, currencyService, planRepository,
-                preferences, clock);
+                preferences, clock, initialThemeMode);
         // Any save, delete, undo, or limit change fires this; every page that shows data listens.
         DataChanged dataChanged = new DataChanged();
         TransactionsViewModel transactions = new TransactionsViewModel(transactionService, transactionCommands,
@@ -233,10 +236,11 @@ public class JeibApp extends Application {
     private CrashLog crashLog;
     private Stage stage;
     private MainWindow window;
+    private ThemeMode initialThemeMode;
     // The local time zone decides "today" and which month the app opens on.
     private final Clock clock = Clock.systemDefaultZone();
 
-    /** Runs before the window exists (not on the JavaFX thread): pick the language to build in. */
+    /** Reads the initial language and theme before the JavaFX window is shown. */
     @Override
     public void init() {
         database = Database.openDefault();
@@ -244,6 +248,7 @@ public class JeibApp extends Application {
         crashLog = new CrashLog(database.file().getParent(), clock);
         crashLog.install();
         Messages.setLanguage(savedLanguage(database));
+        initialThemeMode = savedTheme(database);
     }
 
     /** An explicit choice takes priority over the system's display language. */
@@ -261,10 +266,22 @@ public class JeibApp extends Application {
         return Language.forLocale(Locale.getDefault(Locale.Category.DISPLAY));
     }
 
+    private static ThemeMode savedTheme(Database database) {
+        if (Files.exists(database.file())) {
+            try {
+                var preferences = new PreferencesService(new SettingsRepository(database));
+                return ThemeMode.parse(preferences.theme().orElse(null));
+            } catch (java.sql.SQLException ignored) {
+                // The first migration may not have created settings yet.
+            }
+        }
+        return ThemeMode.LIGHT;
+    }
+
     @Override
     public void start(Stage stage) throws IOException {
         this.stage = stage;
-        window = createMainWindow(database, clock, this::rebuildIn, crashLog);
+        window = createMainWindow(database, clock, this::rebuildIn, crashLog, null, initialThemeMode);
 
         stage.setScene(new Scene(window.root(), 1280, 800));
         stage.setTitle("Jeib");
@@ -272,9 +289,9 @@ public class JeibApp extends Application {
                 JeibApp.class.getResourceAsStream("ui/logo.png"))));
         stage.setMinWidth(960);
         stage.setMinHeight(640);
-        stage.show();
-
         window.viewModel().load();
+        stage.show();
+        WindowsTitleBar.applyTo(stage.getScene(), window.viewModel().themeProperty().get());
     }
 
     /** Switches the language: rebuilds the window's content in it, keeping the same window. */
@@ -284,7 +301,7 @@ public class JeibApp extends Application {
             Messages.setLanguage(language);
             try {
                 window = createMainWindow(database, clock, this::rebuildIn, crashLog,
-                        window.budgetPlans().selectedPlanId());
+                        window.budgetPlans().selectedPlanId(), window.viewModel().themeModeProperty().get());
                 stage.getScene().setRoot(window.root());
                 com.jeib.ui.ThemeTransition.fadeIn(window.root());
                 window.viewModel().load();

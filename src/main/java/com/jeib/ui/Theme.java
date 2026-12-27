@@ -25,6 +25,7 @@ public enum Theme {
 
     public void applyTo(Scene scene) {
         scene.getStylesheets().setAll(url(stylesheet), url(COMPONENTS));
+        WindowsTitleBar.applyTo(scene, this);
     }
 
     private static String url(String path) {

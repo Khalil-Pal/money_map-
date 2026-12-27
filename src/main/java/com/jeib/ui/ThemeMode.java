@@ -33,7 +33,7 @@ public enum ThemeMode {
     }
 
     /** A saved preference ("LIGHT", "DARK", "AUTO"); anything else is LIGHT. */
-    static ThemeMode parse(String saved) {
+    public static ThemeMode parse(String saved) {
         for (ThemeMode mode : values()) {
             if (mode.name().equals(saved)) {
                 return mode;

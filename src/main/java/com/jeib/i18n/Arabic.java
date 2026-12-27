@@ -458,6 +458,7 @@ final class Arabic {
         m.put("{0} · Has transactions", "{0} · توجد معاملات");
         m.put("Couldn't load the calendar: {0}", "تعذّر تحميل التقويم: {0}");
         m.put("Opening the database…", "جارٍ فتح قاعدة البيانات…");
+        m.put("Try again", "حاول مجددًا");
         m.put("Database ready · {0} categories · {1}", "قاعدة البيانات جاهزة · {0} من الفئات · {1}");
         m.put("Couldn't open the database: {0}", "تعذّر فتح قاعدة البيانات: {0}");
         m.put("Budget report", "تقرير الميزانية");

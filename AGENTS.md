@@ -117,7 +117,7 @@ Khalil must be able to explain every line of core logic in a job interview.
   It offers `Jeib-Setup-x64.exe` as the primary download and `Jeib-Windows-x64.zip` as a portable
   copy of the same build. Java is included. All 303 tests passed, both uploads matched the verified
   local files, and the public setup URL returned HTTP 200. The app displays `0.1.0`.
-- GitHub release `v0.1.1` is public and marked latest. Its `Jeib-Setup-0.1.1-x64.exe` asset
+- GitHub release `v0.1.1` is public. Its `Jeib-Setup-0.1.1-x64.exe` asset
   has the same SHA-256 as the local installer, and Khalil confirmed the download works.
   `dist/Jeib-Setup-0.1.1-x64.exe` is the only installer kept in the project folder.
   It uses the source from `fc0cf0d`, which is included in GitHub's `main`, with Maven and
@@ -128,16 +128,23 @@ Khalil must be able to explain every line of core logic in a job interview.
   exports worked with the bundled runtime. An interactive in-place upgrade remains untested.
 - `dist/jdeploy-preview/` stages that build's executable JAR and Windows dependencies for a jDeploy
   trial. The staged JAR launched on Java 21 with isolated app data.
-- `feature/jdeploy-updates` prepares v0.1.2 for jDeploy on Windows x64. Publishing a matching stable
-  GitHub release runs the Maven tests and uploads the installer and jDeploy update metadata.
+- PR #9 merged `feature/jdeploy-updates` into `main`. GitHub release `v0.1.2` ships with jDeploy
+  for Windows x64. Publish workflow run `52151407575` passed all 311 Maven tests, uploaded
+  `Jeib.Installer-win-x64-0.1.2_26I3.exe`, and published the stable jDeploy feed.
+  Verification run `52179847202` downloaded the public installer, matched its GitHub SHA-256,
+  installed it on a fresh Windows runner, launched Jeib, checked the SQLite database and backup,
+  and confirmed that the installed v0.1.2 launcher is up to date.
   Settings can check the stable update feed and ask the Windows launcher to install and restart.
   All 311 Maven tests passed. The v0.1.2 jDeploy bundle opened an isolated copy of the v0.1.1 sample
   database. Two plans, their category links, four transactions, and preferences matched the original
   after launch and in the new backup. The update controls were exercised in all three app languages
   with simulated feed responses. A test launcher verified that Jeib stays open after a failed
   update and restarts after success. The pinned Windows launcher accepted the native update command
-  in local test mode. Public installer delivery and an update between two published jDeploy versions
-  remain unverified.
+  in local test mode. Applying a newer version over a published jDeploy install remains unverified.
+- `feature/startup-and-window-theme` adds the branded jDeploy splash and Jeib's themed startup
+  panel with a retry after a database error. Jeib reads the saved appearance before opening the
+  window and applies it to the native Windows title bar and border. Verified first-run setup,
+  startup retry, and the painted Windows title bar in Light, Dark, and Automatic mode locally.
 - Partner Center validated the first Microsoft Store MSIX (`1.0.0.0`, x64). The submission is
   in draft and account verification is blocking certification. Pricing, properties, and age ratings
   show complete. The `dist/store-listing/Jeib-Store-Import/` folder contains the filled Partner Center
