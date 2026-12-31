@@ -170,7 +170,7 @@ class TransactionDialogViewModelTest {
     }
 
     @Test
-    void onlyAnEditedTransactionCanBeDeletedAndTheDeleteCanBeUndone() throws SQLException {
+    void existingTransactionsOpenForEditing() throws SQLException {
         assertFalse(opened(null).editingProperty().get());
 
         TransactionDialogViewModel adding = opened(null);
@@ -181,8 +181,7 @@ class TransactionDialogViewModelTest {
 
         TransactionDialogViewModel editing = opened(original);
         assertTrue(editing.editingProperty().get());
-        editing.deleteNow(original.id());
-        assertTrue(november().isEmpty());
+        assertEquals(original.id(), november().getFirst().id());
     }
 
     @Test

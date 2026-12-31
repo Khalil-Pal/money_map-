@@ -65,15 +65,7 @@ public final class BudgetPlanService {
         } catch (IllegalArgumentException | NullPointerException error) {
             throw new ValidationException(t("Choose a start date and an end date on or after it."));
         }
-        long limit;
-        try {
-            limit = Money.parseMinorUnits(amount);
-        } catch (IllegalArgumentException | ArithmeticException | NullPointerException error) {
-            throw new ValidationException(t("Enter a valid budget amount."));
-        }
-        if (limit <= 0 || limit > TransactionService.MAX_AMOUNT_MINOR) {
-            throw new ValidationException(t("Enter a valid budget amount."));
-        }
+        long limit = parseLimit(amount);
         if (currency == null) {
             throw new ValidationException(t("Choose a budget currency."));
         }
@@ -85,6 +77,25 @@ public final class BudgetPlanService {
         var plan = new BudgetPlan(UUID.randomUUID().toString(), cleanName, dates, limit, currency, categoryIds);
         plans.insert(plan);
         return plan;
+    }
+
+    public void changeAmount(BudgetPlan plan, String amount) throws SQLException {
+        if (!plans.changeAmount(plan.id(), plan.limitMinor(), parseLimit(amount))) {
+            throw new ValidationException(t("The budget changed. Open it again."));
+        }
+    }
+
+    private static long parseLimit(String amount) {
+        long limit;
+        try {
+            limit = Money.parseMinorUnits(amount);
+        } catch (IllegalArgumentException | ArithmeticException | NullPointerException error) {
+            throw new ValidationException(t("Enter a valid budget amount."));
+        }
+        if (limit <= 0 || limit > TransactionService.MAX_AMOUNT_MINOR) {
+            throw new ValidationException(t("Enter a valid budget amount."));
+        }
+        return limit;
     }
 
     public Summary summarize(BudgetPlan plan, LocalDate today) throws SQLException {

@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
@@ -16,7 +17,7 @@
     <VBox styleClass="card,settings-card">
         <Label text="%Language" styleClass="card-title"/>
         <Label text="%Jeib uses your system language until you choose one here." styleClass="muted" wrapText="true"/>
-        <HBox fx:id="languageBox" styleClass="segmented" maxWidth="-Infinity"/>
+        <FlowPane fx:id="languageBox" hgap="5" vgap="5" prefWrapLength="460" styleClass="segmented"/>
     </VBox>
 
     <VBox styleClass="card,settings-card">
@@ -33,7 +34,7 @@
         <Label text="%Main currency" styleClass="card-title"/>
         <Label text="%Totals, limits, and your daily budget are shown in it. You can still enter amounts in the other currencies."
                styleClass="muted" wrapText="true"/>
-        <HBox fx:id="mainCurrencyBox" styleClass="segmented" maxWidth="-Infinity"/>
+        <FlowPane fx:id="mainCurrencyBox" hgap="5" vgap="5" prefWrapLength="460" styleClass="segmented"/>
         <HBox fx:id="switchBox" styleClass="confirm-box,switch-box">
             <Label fx:id="switchText" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
             <Button fx:id="switchCancel" text="%Cancel" styleClass="button-secondary" minWidth="-Infinity"/>
@@ -94,6 +95,6 @@
     </VBox>
     <VBox styleClass="card,settings-card">
         <Label text="%Danger zone" styleClass="card-title"/>
-        <Button fx:id="deleteAllTransactions" text="%Delete all transactions" styleClass="button-danger"/>
+        <Button fx:id="resetAllData" text="%Reset all data" styleClass="button-danger"/>
     </VBox>
 </VBox>

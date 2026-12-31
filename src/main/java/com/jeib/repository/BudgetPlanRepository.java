@@ -25,6 +25,20 @@ public final class BudgetPlanRepository {
         this.clock = clock;
     }
 
+    /** Update only the limit. Keep the plan ID, its category links and every assigned expense. */
+    public boolean changeAmount(String id, long expected, long amount) throws SQLException {
+        try (var connection = database.connect();
+             var update = connection.prepareStatement("""
+                     UPDATE budget_plans SET limit_amount = ?, version = version + 1, updated_at = ?
+                     WHERE id = ? AND deleted = 0 AND limit_amount = ?""")) {
+            update.setLong(1, amount);
+            update.setString(2, Timestamps.now(clock));
+            update.setString(3, id);
+            update.setLong(4, expected);
+            return update.executeUpdate() == 1;
+        }
+    }
+
     public void insert(BudgetPlan plan) throws SQLException {
         try (var connection = database.connect();
              var insertPlan = connection.prepareStatement("""
@@ -62,10 +76,10 @@ public final class BudgetPlanRepository {
         return read(null);
     }
 
-    /** Setup is complete once a plan has been created, even if it is later removed. */
+    /** Reset leaves tombstones. Only active plans can complete first-time setup. */
     public boolean hasCreatedPlan() throws SQLException {
         try (var connection = database.connect();
-             var statement = connection.prepareStatement("SELECT 1 FROM budget_plans LIMIT 1");
+             var statement = connection.prepareStatement("SELECT 1 FROM budget_plans WHERE deleted = 0 LIMIT 1");
              var rows = statement.executeQuery()) {
             return rows.next();
         }

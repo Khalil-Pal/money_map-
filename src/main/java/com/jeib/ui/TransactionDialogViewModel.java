@@ -312,38 +312,6 @@ public final class TransactionDialogViewModel {
         Thread.ofVirtual().name("jeib-add-category").start(task);
     }
 
-    /** Database work for {@link #delete}; tests call it directly. */
-    void deleteNow(String id) throws SQLException {
-        transactions.delete(id);
-    }
-
-    /** Deletes the transaction being edited, in the background, then runs {@code onDeleted}. */
-    public void delete(Runnable onDeleted) {
-        if (editingId == null || saving.get()) {
-            return;
-        }
-        String id = editingId;
-        Task<Void> task = new Task<>() {
-            @Override
-            protected Void call() throws Exception {
-                deleteNow(id);
-                return null;
-            }
-        };
-        task.setOnSucceeded(event -> {
-            saving.set(false);
-            onDeleted.run();
-        });
-        task.setOnFailed(event -> {
-            saving.set(false);
-            Throwable error = task.getException();
-            errors.get(FORM).set(error instanceof ValidationException ? error.getMessage() : message(error));
-        });
-        errors.values().forEach(error -> error.set(""));
-        saving.set(true);
-        Thread.ofVirtual().name("jeib-dialog-delete").start(task);
-    }
-
     void showErrors(Map<String, String> found) {
         found.forEach((key, text) -> errors.getOrDefault(key, errors.get(FORM)).set(text));
     }
@@ -367,7 +335,7 @@ public final class TransactionDialogViewModel {
         return newCategoryName;
     }
 
-    /** True when editing an existing transaction (the dialog then offers Delete). */
+    /** True when editing an existing transaction. */
     public ReadOnlyBooleanProperty editingProperty() {
         return editing;
     }

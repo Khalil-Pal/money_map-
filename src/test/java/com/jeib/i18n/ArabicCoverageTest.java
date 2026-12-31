@@ -31,7 +31,7 @@ class ArabicCoverageTest {
     private static final Set<String> INDIRECT = Set.of(
             "Undone: {0}", "Redone: {0}", "Nothing to undo.", "Nothing to redo.", "Can't undo: {0}", "Can't redo: {0}",
             "Orange", "Blue", "Purple", "Teal", "Pink", "Ochre", "Slate", "Lime", "Cyan", "Fuchsia", "Maroon",
-            "Brown", "Plum", "Taupe", "US dollar", "Israeli shekel", "Russian ruble", "Unknown category",
+            "Brown", "Plum", "Taupe", "US dollar", "Israeli shekel", "Russian ruble", "Turkish lira", "Euro", "Unknown category",
             "Dashboard", "Transactions", "Budgets", "Categories", "Reports", "Calendar", "Recurring", "Goals",
             "Settings", "Food", "Rent", "Shopping", "Transport", "Entertainment", "Subscriptions", "Other", "Health",
             "Salary", "Freelance", "Other income");
@@ -81,6 +81,20 @@ class ArabicCoverageTest {
             for (int i = 0; i < 4; i++) {
                 String placeholder = "{" + i + "}";
                 assertEquals(key.contains(placeholder), Russian.TEXTS.get(key).contains(placeholder), key);
+            }
+        }
+    }
+
+    @Test
+    void turkishSpanishAndFrenchCoverAllKeysAndPreservePlaceholders() throws IOException {
+        var keys = usedKeys();
+        var placeholder = Pattern.compile("[{][0-9]+[}]");
+        for (var table : List.of(Turkish.TEXTS, Spanish.TEXTS, French.TEXTS)) {
+            for (String key : keys) {
+                String value = table.getOrDefault(key, "");
+                assertTrue(!value.isBlank(), key);
+                assertEquals(placeholder.matcher(key).results().map(m -> m.group()).sorted().toList(),
+                        placeholder.matcher(value).results().map(m -> m.group()).sorted().toList(), key);
             }
         }
     }

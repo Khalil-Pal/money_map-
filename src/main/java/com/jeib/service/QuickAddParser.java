@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  *   <li>The line starts with an amount (at most two decimals; a comma works too). A leading
  *       {@code +} means income.</li>
  *   <li>A currency may be glued to the amount ($12.50, 250₽) or be the next word (usd, ils, nis,
- *       rub, $, ₪, ₽, dollars, shekels, rubles). Without one, the main currency is used.</li>
+ *       rub, eur, try, $, ₪, ₽, €, ₺). Without one, the main currency is used.</li>
  *   <li>The next word(s) may name a category, ignoring case: the full name ("other income"), or the
  *       start of exactly one name ("ent" → Entertainment, at least 2 letters). Expense categories
  *       are tried first, unless the line started with {@code +}; a word that only matches an income
@@ -49,6 +49,12 @@ public final class QuickAddParser {
     private static final int MIN_PREFIX = 2;
 
     private static final Map<String, SupportedCurrency> CURRENCY_WORDS = Map.ofEntries(
+            Map.entry("try", SupportedCurrency.TRY), Map.entry("tl", SupportedCurrency.TRY),
+            Map.entry("₺", SupportedCurrency.TRY), Map.entry("lira", SupportedCurrency.TRY),
+            Map.entry("ليرة", SupportedCurrency.TRY), Map.entry("лир", SupportedCurrency.TRY),
+            Map.entry("eur", SupportedCurrency.EUR), Map.entry("€", SupportedCurrency.EUR),
+            Map.entry("euro", SupportedCurrency.EUR), Map.entry("euros", SupportedCurrency.EUR),
+            Map.entry("يورو", SupportedCurrency.EUR), Map.entry("евро", SupportedCurrency.EUR),
             Map.entry("usd", SupportedCurrency.USD), Map.entry("$", SupportedCurrency.USD),
             Map.entry("dollar", SupportedCurrency.USD), Map.entry("dollars", SupportedCurrency.USD),
             Map.entry("ils", SupportedCurrency.ILS), Map.entry("nis", SupportedCurrency.ILS),

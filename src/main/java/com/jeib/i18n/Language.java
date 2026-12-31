@@ -6,7 +6,10 @@ import java.util.Locale;
 public enum Language {
     ENGLISH(Locale.ENGLISH, false, "English"),
     ARABIC(Locale.forLanguageTag("ar"), true, "العربية"),
-    RUSSIAN(Locale.forLanguageTag("ru"), false, "Русский");
+    RUSSIAN(Locale.forLanguageTag("ru"), false, "Русский"),
+    TURKISH(Locale.forLanguageTag("tr"), false, "Türkçe"),
+    SPANISH(Locale.forLanguageTag("es"), false, "Español"),
+    FRENCH(Locale.FRENCH, false, "Français");
 
     private final Locale locale;
     private final boolean rightToLeft;

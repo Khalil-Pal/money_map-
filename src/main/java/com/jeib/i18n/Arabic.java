@@ -512,6 +512,20 @@ final class Arabic {
         m.put("Budget starts · {0}", "بداية الميزانية · {0}");
         m.put("Budget ends · {0}", "نهاية الميزانية · {0}");
         m.put("+{0} more", "و{0} أخرى");
+        m.put("Choose your main currency. Your totals, limits, and daily budget are shown in it. You can still enter amounts in other currencies.", "اختر عملتك الرئيسية لعرض الإجماليات والحدود والميزانية اليومية. يمكنك أيضًا إدخال مبالغ بعملات أخرى.");
+        m.put("Could not reset data. {0}", "تعذّرت إعادة ضبط البيانات. {0}");
+        m.put("Data reset.", "تمت إعادة ضبط البيانات.");
+        m.put("Edit budget amount", "تعديل مبلغ الميزانية");
+        m.put("PDF saved and data reset.", "تم حفظ ملف PDF وإعادة ضبط البيانات.");
+        m.put("Reset all data", "مسح جميع البيانات");
+        m.put("Reset all data?", "مسح جميع البيانات؟");
+        m.put("Reset without a PDF", "مسح دون ملف PDF");
+        m.put("Save PDF and reset", "حفظ PDF ومسح البيانات");
+        m.put("The budget changed. Open it again.", "تغيّرت الميزانية. افتحها من جديد.");
+        m.put("This removes all financial records, custom categories, preferences and automatic backups. Jeib will restart setup. Save a PDF first?", "سيتم مسح كل السجلات المالية والفئات المخصصة والإعدادات والنسخ الاحتياطية التلقائية. سيعود جيب إلى الإعداد الأول. هل تريد حفظ ملف PDF أولًا؟");
+        m.put("Turkish lira", "ليرة تركية");
+        m.put("Euro", "يورو");
+        m.put("Resetting data…", "جارٍ مسح البيانات…");
         return Map.copyOf(m);
     }
 }

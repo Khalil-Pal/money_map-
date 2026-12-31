@@ -26,7 +26,8 @@ import java.util.ResourceBundle;
 public final class Messages {
 
     private static final Map<Language, Map<String, String>> TRANSLATIONS = Map.of(
-            Language.ARABIC, Arabic.TEXTS, Language.RUSSIAN, Russian.TEXTS);
+            Language.ARABIC, Arabic.TEXTS, Language.RUSSIAN, Russian.TEXTS,
+            Language.TURKISH, Turkish.TEXTS, Language.SPANISH, Spanish.TEXTS, Language.FRENCH, French.TEXTS);
 
     private static volatile Language language = Language.ENGLISH;
 

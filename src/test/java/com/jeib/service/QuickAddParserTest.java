@@ -74,6 +74,12 @@ class QuickAddParserTest {
             "45 nis gift,        ILS",
             "₪45 gift,           ILS",
             "45 shekels gift,    ILS",
+            "250₺ food,          TRY",
+            "250 TRY food,       TRY",
+            "250 TL food,        TRY",
+            "€250 food,          EUR",
+            "250 EUR food,       EUR",
+            "250 euros food,     EUR",
             "250₽ food,          RUB",
             "250 rub food,       RUB",
             "250 food,           RUB", // no currency: the main one

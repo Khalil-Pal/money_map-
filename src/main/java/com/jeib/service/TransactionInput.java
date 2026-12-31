@@ -9,7 +9,7 @@ import java.time.LocalDate;
  * null or invalid; {@link TransactionService} decides.
  *
  * @param amountText the amount as typed, e.g. "12.50" or "12,5"
- * @param currency   USD, ILS or RUB; null means the user's main currency
+ * @param currency   any supported currency; null means the user's main currency
  */
 public record TransactionInput(
         TransactionType type,

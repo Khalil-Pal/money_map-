@@ -44,13 +44,21 @@ public final class TransactionHistoryReset {
                         writeExport(connection, export.toAbsolutePath().normalize());
                     }
                     int count;
-                    try (var update = connection.prepareStatement("""
-                            UPDATE transactions
-                            SET deleted = 1, version = version + 1, updated_at = ?, sync_state = 'PENDING'
-                            WHERE deleted = 0""")) {
-                        update.setString(1, Timestamps.now(clock));
-                        count = update.executeUpdate();
+                    try (var rows = control.executeQuery("SELECT count(*) FROM transactions WHERE deleted = 0")) {
+                        count = rows.next() ? rows.getInt(1) : 0;
                     }
+                    String now = Timestamps.now(clock);
+                    try (var stream = java.util.Objects.requireNonNull(getClass().getResourceAsStream("/db/reset.sql"))) {
+                        String sql = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        for (String command : sql.split(";")) {
+                            if (command.isBlank()) continue;
+                            try (var statement = connection.prepareStatement(command)) {
+                                if (command.contains("?")) statement.setString(1, now);
+                                statement.executeUpdate();
+                            }
+                        }
+                    }
+                    new BackupService(database, clock).removeAutomaticCopies();
                     control.execute("COMMIT");
                     history.clear();
                     return count;
@@ -132,6 +140,17 @@ public final class TransactionHistoryReset {
                         FROM savings_goals WHERE deleted = 0 ORDER BY name, id
                         """, row -> t("{0} · {1}", row.getString("name"),
                         t("{0} saved of {1}", amount(row, "saved_amount", "currency"), amount(row, "target_amount", "currency"))));
+                section(connection, pdf, t("Settings"), """
+                        SELECT key, value FROM settings WHERE key IN ('main_currency', 'language', 'theme') ORDER BY key
+                        """, row -> switch (row.getString("key")) {
+                            case "language" -> t("{0} · {1}", t("Language"), Messages.language().nativeName());
+                            case "theme" -> t("{0} · {1}", t("Appearance"), switch (row.getString("value")) {
+                                case "LIGHT" -> t("Light mode");
+                                case "DARK" -> t("Dark mode");
+                                default -> t("Automatic");
+                            });
+                            default -> t("{0} · {1}", t("Main currency"), row.getString("value"));
+                        });
                 section(connection, pdf, t("Exchange rates"), """
                         SELECT substr(key, 6) AS currency, value,
                                (SELECT value FROM settings WHERE key = 'main_currency') AS main

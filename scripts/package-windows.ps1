@@ -30,7 +30,7 @@ $modules = 'java.base,java.desktop,java.sql,java.logging,java.naming,java.manage
            'jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs'
 $runtime = Join-Path $root 'target\runtime'
 if (Test-Path $runtime) { Remove-Item $runtime -Recurse -Force }
-& $jlink --add-modules $modules --include-locales=en,ar,ru,he --strip-debug --no-header-files --no-man-pages `
+& $jlink --add-modules $modules --include-locales=en,ar,ru,he,tr,es,fr --strip-debug --no-header-files --no-man-pages `
     --compress=zip-6 --output $runtime
 if ($LASTEXITCODE -ne 0) { throw 'jlink failed.' }
 

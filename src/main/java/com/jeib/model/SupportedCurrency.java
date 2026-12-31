@@ -9,14 +9,16 @@ import java.util.Currency;
 import java.util.Locale;
 
 /**
- * The currencies Jeib supports (decided Nov 11, 2026). All three have two decimals (cents, agorot,
+ * The currencies Jeib supports (decided Nov 11, 2026). All supported currencies have two decimals (cents, agorot,
  * kopecks), which is what {@link Money#parseMinorUnits} assumes; a currency with three decimals
  * (e.g. the Jordanian dinar) would need Money changes first.
  */
 public enum SupportedCurrency {
     USD("$", true, "US dollar"),
     ILS("₪", true, "Israeli shekel"),
-    RUB("₽", false, "Russian ruble");
+    RUB("₽", false, "Russian ruble"),
+    TRY("₺", true, "Turkish lira"),
+    EUR("€", true, "Euro");
 
     private final String symbol;
     private final boolean symbolFirst;

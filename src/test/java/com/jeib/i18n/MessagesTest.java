@@ -42,7 +42,10 @@ class MessagesTest {
         assertEquals(Language.RUSSIAN, Language.forLocale(Locale.forLanguageTag("ru-RU")));
         assertEquals(Language.ARABIC, Language.forLocale(Locale.forLanguageTag("ar-PS")));
         assertEquals(Language.ENGLISH, Language.forLocale(Locale.forLanguageTag("en-GB")));
-        assertEquals(Language.ENGLISH, Language.forLocale(Locale.FRENCH));
+        assertEquals(Language.FRENCH, Language.forLocale(Locale.FRENCH));
+        assertEquals(Language.SPANISH, Language.forLocale(Locale.forLanguageTag("es-MX")));
+        assertEquals(Language.TURKISH, Language.forLocale(Locale.forLanguageTag("tr-TR")));
+        assertEquals(Language.ENGLISH, Language.forLocale(Locale.JAPANESE));
         Messages.setLanguage(Language.RUSSIAN);
         assertEquals("Календарь", Messages.t("Calendar"));
         assertFalse(Messages.rightToLeft());

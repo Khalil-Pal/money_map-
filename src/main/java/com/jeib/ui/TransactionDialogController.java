@@ -31,7 +31,6 @@ public final class TransactionDialogController {
     private final TransactionDialogViewModel viewModel;
     private final Runnable onCancel;
     private final Runnable onSaved;
-    private final Runnable onDeleted;
 
     @FXML private Label title;
     @FXML private ToggleButton typeExpense;
@@ -63,19 +62,16 @@ public final class TransactionDialogController {
     @FXML private Label formError;
     @FXML private Button cancelButton;
     @FXML private Button saveButton;
-    @FXML private Button deleteButton;
 
     private final ToggleGroup typeGroup = new ToggleGroup();
     private final ToggleGroup currencyGroup = new ToggleGroup();
     private final ToggleGroup categoryGroup = new ToggleGroup();
     private boolean updatingPlanChoices;
 
-    public TransactionDialogController(TransactionDialogViewModel viewModel, Runnable onCancel, Runnable onSaved,
-                                       Runnable onDeleted) {
+    public TransactionDialogController(TransactionDialogViewModel viewModel, Runnable onCancel, Runnable onSaved) {
         this.viewModel = viewModel;
         this.onCancel = onCancel;
         this.onSaved = onSaved;
-        this.onDeleted = onDeleted;
     }
 
     @FXML
@@ -89,7 +85,7 @@ public final class TransactionDialogController {
         syncToggles(typeGroup, viewModel.typeProperty());
 
         for (SupportedCurrency currency : SupportedCurrency.values()) {
-            ToggleButton option = new ToggleButton(currency.symbol() + "  " + currency.name());
+            ToggleButton option = new ToggleButton(currency.name());
             option.setId("currency-" + currency.name());
             option.getStyleClass().add("segment");
             option.setUserData(currency);
@@ -154,10 +150,6 @@ public final class TransactionDialogController {
         cancelCategoryButton.setOnAction(event -> viewModel.cancelAddingCategory());
         cancelButton.setOnAction(event -> onCancel.run());
         // No "are you sure?": deleting is undoable (toast + Ctrl+Z), which is faster and safer.
-        deleteButton.visibleProperty().bind(viewModel.editingProperty());
-        deleteButton.managedProperty().bind(viewModel.editingProperty());
-        deleteButton.disableProperty().bind(viewModel.savingProperty());
-        deleteButton.setOnAction(event -> viewModel.delete(onDeleted));
 
         Platform.runLater(amountField::requestFocus);
     }

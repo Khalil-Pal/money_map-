@@ -70,6 +70,21 @@ public final class BackupService {
         return made;
     }
 
+    /** Include pre-restore safety copies during a reset, but never prune them during daily rotation. */
+    void removeAutomaticCopies() throws IOException {
+        if (!Files.isDirectory(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
+        var safety = Pattern.compile("jeib-before-restore-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z\\.db");
+        try (var files = Files.list(folder)) {
+            for (var path : files.toList()) {
+                String name = path.getFileName().toString();
+                if (Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                        && (NAME.matcher(name).matches() || safety.matcher(name).matches())) {
+                    Files.deleteIfExists(path);
+                }
+            }
+        }
+    }
+
     /** Backups on disk, newest first. Files with other names in the folder are ignored. */
     public List<Backup> list() throws IOException {
         if (!Files.isDirectory(folder)) {

@@ -53,6 +53,16 @@ public final class BudgetPlansViewModel {
         return selectedPlanId;
     }
 
+    Task<Void> changeAmount(BudgetPlan plan, String amount) {
+        return new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                service.changeAmount(plan, amount);
+                return null;
+            }
+        };
+    }
+
     public void reload() {
         if (pendingList != null) {
             pendingList.cancel();
