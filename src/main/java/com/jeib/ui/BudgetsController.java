@@ -36,6 +36,7 @@ public final class BudgetsController {
     @FXML private VBox overallCard;
     @FXML private VBox rowsBox;
     @FXML private Label message;
+    @FXML private HBox planActions;
     @FXML private Button newBudgetPlan;
     @FXML private ComboBox<BudgetPlan> budgetPlanPicker;
     @FXML private Button showMonthlyLimits;
@@ -61,6 +62,14 @@ public final class BudgetsController {
     private void initialize() {
         newBudgetPlan.setOnAction(event -> createPlan.run());
         BudgetPlanLabels.bindPicker(budgetPlanPicker, plans);
+        var edit = EditButton.create(() -> dialogs.openPlanAmount(plans));
+        edit.setId("editBudgetAmount");
+        edit.setAccessibleText(t("Edit budget amount"));
+        edit.getTooltip().setText(t("Edit budget amount"));
+        edit.disableProperty().bind(plans.selected.isNull());
+        planActions.getChildren().add(edit);
+        planActions.visibleProperty().bind(budgetPlanPicker.visibleProperty());
+        planActions.managedProperty().bind(planActions.visibleProperty());
         budgetPlanPicker.visibleProperty().bind(Bindings.isNotEmpty(plans.plans).and(showingMonthlyLimits.not()));
         budgetPlanPicker.managedProperty().bind(budgetPlanPicker.visibleProperty());
         emptyBudgetPlans.visibleProperty().bind(plans.listLoaded.and(plans.selected.isNull())

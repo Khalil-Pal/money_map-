@@ -3,7 +3,7 @@ package com.jeib.ui;
 import com.jeib.i18n.Language;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 
 /**
  * "English | العربية" as a segmented control, used by setup and Settings. Each language is named
@@ -14,7 +14,7 @@ final class LanguagePicker {
     private LanguagePicker() {
     }
 
-    static void fill(HBox box, LanguageSwitcher languages) {
+    static void fill(FlowPane box, LanguageSwitcher languages) {
         ToggleGroup group = new ToggleGroup();
         for (Language language : Language.values()) {
             ToggleButton option = new ToggleButton(language.nativeName());

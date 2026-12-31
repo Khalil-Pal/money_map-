@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -25,13 +26,13 @@ public final class SettingsController {
     private final BackupsViewModel backups;
     private final Toasts toasts;
     private final UpdatesViewModel updates;
-    private final Runnable openTransactionReset;
+    private final Runnable openDataReset;
 
-    @FXML private HBox languageBox;
+    @FXML private FlowPane languageBox;
     @FXML private ToggleButton themeLight;
     @FXML private ToggleButton themeDark;
     @FXML private ToggleButton themeAuto;
-    @FXML private HBox mainCurrencyBox;
+    @FXML private FlowPane mainCurrencyBox;
     @FXML private HBox switchBox;
     @FXML private Label switchText;
     @FXML private Button switchConfirm;
@@ -54,7 +55,7 @@ public final class SettingsController {
     @FXML private Button checkUpdates;
     @FXML private Button installUpdate;
     @FXML private Label updateStatus;
-    @FXML private Button deleteAllTransactions;
+    @FXML private Button resetAllData;
 
     private final ToggleGroup themeGroup = new ToggleGroup();
     private final ToggleGroup currencyGroup = new ToggleGroup();
@@ -62,7 +63,7 @@ public final class SettingsController {
 
     public SettingsController(SettingsViewModel viewModel, MainViewModel main, Path dataFile,
                               LanguageSwitcher languages, BackupsViewModel backups, Toasts toasts,
-                              UpdatesViewModel updates, Runnable openTransactionReset) {
+                              UpdatesViewModel updates, Runnable openDataReset) {
         this.viewModel = viewModel;
         this.main = main;
         this.dataFile = dataFile;
@@ -70,7 +71,7 @@ public final class SettingsController {
         this.backups = backups;
         this.toasts = toasts;
         this.updates = updates;
-        this.openTransactionReset = openTransactionReset;
+        this.openDataReset = openDataReset;
     }
 
     @FXML
@@ -144,8 +145,8 @@ public final class SettingsController {
         wireBackups();
         wireUpdates();
         feedbackSupport.setOnAction(event -> Dialogs.feedbackAndSupport(toasts));
-        deleteAllTransactions.disableProperty().bind(main.readyProperty().not().or(backups.busyProperty()));
-        deleteAllTransactions.setOnAction(event -> openTransactionReset.run());
+        resetAllData.disableProperty().bind(main.readyProperty().not().or(backups.busyProperty()));
+        resetAllData.setOnAction(event -> openDataReset.run());
     }
 
     private void wireUpdates() {

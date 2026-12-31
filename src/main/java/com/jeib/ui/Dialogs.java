@@ -18,6 +18,7 @@ import com.jeib.service.CurrencyService;
 import com.jeib.service.ProblemReport;
 import com.jeib.service.TransactionHistoryReset;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,6 +30,11 @@ import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.scene.layout.Region;
 
 /**
  * Opens the app's dialogs in the {@link DialogHost}. Each opening gets a fresh view-model, so no
@@ -43,18 +49,16 @@ public final class Dialogs {
     private final BiFunction<Category, TransactionType, CategoryDialogViewModel> categoryViewModels;
     private final Runnable afterChange;
     private final Toasts toasts;
-    private final HistoryViewModel history;
 
     /**
      * @param afterChange           runs on the JavaFX thread after any save or delete (see DataChanged)
-     * @param history               for the toast's Undo after a delete
      */
     public Dialogs(DialogHost host, Supplier<SetupViewModel> setupViewModels,
                    Supplier<TransactionDialogViewModel> transactionViewModels,
                    BiFunction<LimitLine, SupportedCurrency, LimitDialogViewModel> limitViewModels,
                    BiFunction<Category, TransactionType, CategoryDialogViewModel> categoryViewModels,
                    Runnable afterChange,
-                   Toasts toasts, HistoryViewModel history) {
+                   Toasts toasts) {
         this.host = host;
         this.setupViewModels = setupViewModels;
         this.transactionViewModels = transactionViewModels;
@@ -62,7 +66,6 @@ public final class Dialogs {
         this.categoryViewModels = categoryViewModels;
         this.afterChange = afterChange;
         this.toasts = toasts;
-        this.history = history;
     }
 
     /** First-launch setup. It can't be cancelled; {@code onDone} runs once the currency is saved. */
@@ -81,11 +84,53 @@ public final class Dialogs {
         openTransaction(TransactionDialogViewModel::startNew, () -> {});
     }
 
-    public void openTransactionReset(TransactionHistoryReset reset) {
+    public void openDataReset(TransactionHistoryReset reset, Runnable restart) {
         if (!host.isOpen()) {
             host.show(load("danger-zone.fxml",
-                    new DangerZoneController(new DangerZoneViewModel(reset), host::close, afterChange, toasts)));
+                    new DangerZoneController(new DangerZoneViewModel(reset), host::close, restart, toasts)));
         }
+    }
+
+    void openPlanAmount(BudgetPlansViewModel plans) {
+        var plan = plans.selected.get();
+        if (host.isOpen() || plan == null) return;
+        var title = new Label(t("Edit budget amount"));
+        title.getStyleClass().add("dialog-title");
+        var name = new Label(plan.name() + " · " + plan.currency().name());
+        name.setWrapText(true);
+        var input = new TextField(BigDecimal.valueOf(plan.limitMinor(), 2).toPlainString());
+        input.setId("budgetAmount");
+        input.setAccessibleText(t("Edit budget amount"));
+        var error = new Label();
+        error.getStyleClass().add("field-error");
+        error.setWrapText(true);
+        var save = new Button(t("Save"));
+        save.getStyleClass().add("button-primary");
+        save.setDefaultButton(true);
+        var cancel = new Button(t("Cancel"));
+        cancel.getStyleClass().add("button-secondary");
+        cancel.setCancelButton(true);
+        cancel.setOnAction(event -> host.close());
+        var buttons = new HBox(10, save, cancel);
+        var dialog = new VBox(12, title, name, input, error, buttons);
+        dialog.getStyleClass().add("dialog");
+        dialog.setMaxSize(440, Region.USE_PREF_SIZE);
+        save.setOnAction(event -> {
+            var task = plans.changeAmount(plan, input.getText());
+            dialog.setDisable(true);
+            task.setOnFailed(failure -> {
+                dialog.setDisable(false);
+                error.setText(task.getException().getMessage());
+            });
+            task.setOnSucceeded(done -> {
+                host.close();
+                afterChange.run();
+            });
+            Thread.ofVirtual().name("jeib-budget-amount").start(task);
+        });
+        host.show(dialog);
+        input.requestFocus();
+        input.selectAll();
     }
 
     public void openDateRange(DateRange initial, Consumer<DateRange> onApply) {
@@ -143,10 +188,7 @@ public final class Dialogs {
             afterChange.run(); // a category may have been added inline before cancellation
             onClose.run();
         };
-        host.show(load("transaction-dialog.fxml", new TransactionDialogController(viewModel, finish, finish, () -> {
-            finish.run();
-            toasts.show(t("Transaction deleted."), t("Undo"), history::undo);
-        })));
+        host.show(load("transaction-dialog.fxml", new TransactionDialogController(viewModel, finish, finish)));
         viewModel.load();
     }
 

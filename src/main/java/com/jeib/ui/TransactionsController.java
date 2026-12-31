@@ -8,7 +8,6 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -19,8 +18,6 @@ public final class TransactionsController {
 
     private final TransactionsViewModel viewModel;
     private final Dialogs dialogs;
-    private final Toasts toasts;
-    private final HistoryViewModel history;
 
     @FXML private HBox filterBar;
     @FXML private HBox filterChip;
@@ -30,12 +27,9 @@ public final class TransactionsController {
     @FXML private VBox rowsBox;
     @FXML private Label message;
 
-    public TransactionsController(TransactionsViewModel viewModel, Dialogs dialogs, Toasts toasts,
-                                  HistoryViewModel history) {
+    public TransactionsController(TransactionsViewModel viewModel, Dialogs dialogs) {
         this.viewModel = viewModel;
         this.dialogs = dialogs;
-        this.toasts = toasts;
-        this.history = history;
     }
 
     @FXML
@@ -84,7 +78,6 @@ public final class TransactionsController {
         rowsBox.getChildren().setAll(viewModel.rows().stream().map(this::row).toList());
     }
 
-    /** The edit button also keeps the row's Delete and Backspace shortcuts available. */
     private Node row(TransactionRow row) {
         Label date = label(row.date(), "tx-col-date", "muted");
 
@@ -100,12 +93,6 @@ public final class TransactionsController {
         Label amount = label(row.amount(), "tx-col-amount", row.income() ? "amount-income" : "amount");
 
         Button edit = EditButton.create(() -> dialogs.openEditTransaction(row.source()));
-        edit.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE) {
-                viewModel.delete(row.id(), () -> toasts.show(t("Transaction deleted."), t("Undo"), history::undo));
-                event.consume();
-            }
-        });
         HBox line = new HBox(date, note, category, amount, edit);
         line.getStyleClass().add("tx-row");
         return line;

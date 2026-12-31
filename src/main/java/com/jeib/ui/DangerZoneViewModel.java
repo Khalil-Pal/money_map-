@@ -29,14 +29,14 @@ final class DangerZoneViewModel {
                 return reset.execute(destination);
             }
         };
-        task.setOnSucceeded(event -> onSuccess.accept(destination == null ? t("Transaction history cleared.")
-                : t("PDF saved and transaction history cleared.")));
+        task.setOnSucceeded(event -> onSuccess.accept(destination == null ? t("Data reset.")
+                : t("PDF saved and data reset.")));
         task.setOnFailed(event -> {
             busy.set(false);
-            message.set(t("Could not clear transactions: {0}", task.getException().getMessage()));
+            message.set(t("Could not reset data. {0}", task.getException().getMessage()));
         });
         busy.set(true);
-        message.set(destination == null ? t("Clearing transactions…") : t("Exporting PDF…"));
+        message.set(destination == null ? t("Resetting data…") : t("Exporting PDF…"));
         Thread.ofVirtual().name("jeib-reset-history").start(task);
     }
 }

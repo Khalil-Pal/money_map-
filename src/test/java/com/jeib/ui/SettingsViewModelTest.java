@@ -63,7 +63,7 @@ class SettingsViewModelTest {
         SettingsViewModel viewModel = loaded();
 
         assertEquals(SupportedCurrency.RUB, viewModel.mainCurrencyProperty().get());
-        assertEquals(List.of(SupportedCurrency.USD, SupportedCurrency.ILS), viewModel.otherCurrencies());
+        assertEquals(List.of(SupportedCurrency.USD, SupportedCurrency.ILS, SupportedCurrency.TRY, SupportedCurrency.EUR), viewModel.otherCurrencies());
         assertEquals("92.5", viewModel.rateText(SupportedCurrency.USD).get());
         assertEquals("", viewModel.rateText(SupportedCurrency.ILS).get()); // not set yet
     }
@@ -114,7 +114,7 @@ class SettingsViewModelTest {
         assertEquals(SupportedCurrency.USD, currencies.mainCurrency().orElseThrow());
         assertEquals(100_000, budgets.forMonth(YearMonth.of(2026, 11)).overall().limitMinor()); // $1,000.00
         viewModel.apply(viewModel.loadData());
-        assertEquals(List.of(SupportedCurrency.ILS, SupportedCurrency.RUB), viewModel.otherCurrencies());
+        assertEquals(List.of(SupportedCurrency.ILS, SupportedCurrency.RUB, SupportedCurrency.TRY, SupportedCurrency.EUR), viewModel.otherCurrencies());
     }
 
     @Test

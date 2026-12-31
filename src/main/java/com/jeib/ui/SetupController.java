@@ -8,7 +8,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 /** Wires setup.fxml to {@link SetupViewModel}. One big option per supported currency. */
@@ -17,8 +17,8 @@ public final class SetupController {
     private final SetupViewModel viewModel;
     private final Runnable onDone;
 
-    @FXML private HBox choices;
-    @FXML private HBox languageBox;
+    @FXML private FlowPane choices;
+    @FXML private FlowPane languageBox;
     @FXML private Label error;
     @FXML private Button continueButton;
 
@@ -39,13 +39,17 @@ public final class SetupController {
             Label name = new Label(currency.displayName());
             name.getStyleClass().add("muted");
             ToggleButton option = new ToggleButton();
-            option.setGraphic(new VBox(2, symbol, code, name));
+            var heading = new HBox(8, symbol, code);
+            heading.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            name.setPrefWidth(136);
+            name.setWrapText(true);
+            option.setGraphic(new VBox(3, heading, name));
             option.setId("setup-" + currency.name());
             option.getStyleClass().add("currency-option");
             option.setUserData(currency);
             option.setToggleGroup(group);
             option.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(option, Priority.ALWAYS);
+            option.setPrefSize(172, 112);
             choices.getChildren().add(option);
         }
         group.selectedToggleProperty().addListener((obs, old, selected) -> viewModel.choiceProperty()

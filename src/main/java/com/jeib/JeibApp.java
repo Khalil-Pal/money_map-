@@ -126,8 +126,8 @@ public class JeibApp extends Application {
                 preferences, clock, initialThemeMode);
         // Any save, delete, undo, or limit change fires this; every page that shows data listens.
         DataChanged dataChanged = new DataChanged();
-        TransactionsViewModel transactions = new TransactionsViewModel(transactionService, transactionCommands,
-                categoryService, main.monthProperty(), main.customRangeProperty(), main.readyProperty(), dataChanged);
+        TransactionsViewModel transactions = new TransactionsViewModel(transactionService,
+                categoryService, main.monthProperty(), main.customRangeProperty(), main.readyProperty());
         BudgetsViewModel budgets = new BudgetsViewModel(budgetService, main.monthProperty(), main.readyProperty());
         Navigation navigation = new Navigation(transactions, main);
         CategoriesViewModel categoriesPage = new CategoriesViewModel(categoryService, main.readyProperty());
@@ -179,7 +179,7 @@ public class JeibApp extends Application {
                 () -> new TransactionDialogViewModel(transactionCommands, categoryService, currencyService, clock, planService),
                 (line, mainCurrency) -> new LimitDialogViewModel(budgetService, line, mainCurrency),
                 (category, kind) -> new CategoryDialogViewModel(categoryService, category, kind),
-                dataChanged, toasts, history);
+                dataChanged, toasts);
         Consumer<Boolean> openPlan = firstPlan -> dialogs.openBudgetPlan(planService, categoryService,
                 currencyService, LocalDate.now(clock), firstPlan, plan -> {
                     plans.selectCreatedPlan(plan);
@@ -201,7 +201,8 @@ public class JeibApp extends Application {
             }
             if (type == SettingsController.class) {
                 return new SettingsController(settings, main, database.file(), languages, backups, toasts, updates,
-                        () -> dialogs.openTransactionReset(historyReset));
+                        () -> dialogs.openDataReset(historyReset, () -> rebuildIn.accept(
+                                Language.forLocale(Locale.getDefault(Locale.Category.DISPLAY)))));
             }
             if (type == RecurringController.class) {
                 return new RecurringController(planning);
@@ -222,7 +223,7 @@ public class JeibApp extends Application {
                 return new ReportsController(plans, reports, toasts);
             }
             if (type == TransactionsController.class) {
-                return new TransactionsController(transactions, dialogs, toasts, history);
+                return new TransactionsController(transactions, dialogs);
             }
             throw new IllegalArgumentException("No controller for " + type);
         });

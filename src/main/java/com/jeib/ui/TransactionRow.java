@@ -49,7 +49,7 @@ public record TransactionRow(
                 DateTimeFormatter.ofPattern(switch (Messages.language()) {
                     case ENGLISH -> "EEE, MMM d";
                     case ARABIC -> "EEEE، d MMMM";
-                    case RUSSIAN -> "EEE, d MMM";
+                    case RUSSIAN, SPANISH, FRENCH, TURKISH -> "EEE, d MMM";
                 }, Messages.locale()).format(t.occurredOn()),
                 t.note(),
                 category == null ? com.jeib.i18n.Messages.t(UNKNOWN_CATEGORY) : category.name(),

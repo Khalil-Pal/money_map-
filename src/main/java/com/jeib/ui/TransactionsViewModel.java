@@ -6,7 +6,6 @@ import com.jeib.model.BudgetPlan;
 import com.jeib.model.Category;
 import com.jeib.model.DateRange;
 import com.jeib.service.CategoryService;
-import com.jeib.service.TransactionCommands;
 import com.jeib.service.TransactionService;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -38,8 +37,6 @@ public final class TransactionsViewModel {
     }
 
     private final TransactionService transactions;
-    private final TransactionCommands commands;
-    private final Runnable afterChange;
     private final CategoryService categories;
     private final ReadOnlyObjectProperty<YearMonth> month;
     private final ReadOnlyObjectProperty<DateRange> customRange;
@@ -58,14 +55,11 @@ public final class TransactionsViewModel {
      * @param customRange the optional start and end date chosen in the top bar
      * @param ready true once the database is migrated; nothing loads before that
      */
-    public TransactionsViewModel(TransactionService transactions, TransactionCommands commands,
+    public TransactionsViewModel(TransactionService transactions,
                                  CategoryService categories,
                                  ReadOnlyObjectProperty<YearMonth> month, ReadOnlyObjectProperty<DateRange> customRange,
-                                 ReadOnlyBooleanProperty ready,
-                                 Runnable afterChange) {
+                                 ReadOnlyBooleanProperty ready) {
         this.transactions = transactions;
-        this.commands = commands;
-        this.afterChange = afterChange;
         this.categories = categories;
         this.month = month;
         this.customRange = customRange;
@@ -164,26 +158,6 @@ public final class TransactionsViewModel {
         loadTask = task;
         loading.set(true);
         Thread.ofVirtual().name("jeib-transactions").start(task);
-    }
-
-    /** Deletes (undoably) in the background, reloads, then runs {@code onDeleted} (JavaFX thread). */
-    public void delete(String id, Runnable onDeleted) {
-        Task<Void> task = new Task<>() {
-            @Override
-            protected Void call() throws Exception {
-                commands.delete(id);
-                return null;
-            }
-        };
-        task.setOnSucceeded(event -> {
-            afterChange.run(); // reloads this list too
-            onDeleted.run();
-        });
-        task.setOnFailed(event -> {
-            message.set(t("Couldn't delete: {0}", task.getException().getMessage()));
-            load();
-        });
-        Thread.ofVirtual().name("jeib-delete").start(task);
     }
 
     public ObservableList<TransactionRow> rows() {

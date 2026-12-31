@@ -428,6 +428,20 @@ final class Russian {
         messages.put("Budget starts · {0}", "Начало бюджета · {0}");
         messages.put("Budget ends · {0}", "Конец бюджета · {0}");
         messages.put("+{0} more", "Ещё {0}");
+        messages.put("Choose your main currency. Your totals, limits, and daily budget are shown in it. You can still enter amounts in other currencies.", "Выберите основную валюту для итогов, лимитов и дневного бюджета. Суммы можно вводить и в других валютах.");
+        messages.put("Could not reset data. {0}", "Не удалось сбросить данные. {0}");
+        messages.put("Data reset.", "Данные сброшены.");
+        messages.put("Edit budget amount", "Изменить сумму бюджета");
+        messages.put("PDF saved and data reset.", "PDF сохранён, данные сброшены.");
+        messages.put("Reset all data", "Сбросить все данные");
+        messages.put("Reset all data?", "Сбросить все данные?");
+        messages.put("Reset without a PDF", "Сбросить без PDF");
+        messages.put("Save PDF and reset", "Сохранить PDF и сбросить");
+        messages.put("The budget changed. Open it again.", "Бюджет изменился. Откройте его снова.");
+        messages.put("This removes all financial records, custom categories, preferences and automatic backups. Jeib will restart setup. Save a PDF first?", "Все финансовые записи, добавленные категории, настройки и автоматические копии будут удалены. Jeib вернётся к начальной настройке. Сначала сохранить PDF?");
+        messages.put("Turkish lira", "Турецкая лира");
+        messages.put("Euro", "Евро");
+        messages.put("Resetting data…", "Сброс данных…");
         return Map.copyOf(messages);
     }
 }

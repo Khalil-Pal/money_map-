@@ -14,8 +14,10 @@
     <HBox spacing="12" alignment="BOTTOM_LEFT">
         <VBox spacing="5" HBox.hgrow="ALWAYS" minWidth="0">
             <Label fx:id="viewTitle" styleClass="section-label"/>
-            <ComboBox fx:id="budgetPlanPicker" promptText="%Choose a budget plan"
-                      accessibleText="%Choose a budget plan" styleClass="dashboard-plan-picker" minWidth="0"/>
+            <HBox fx:id="planActions" spacing="8" alignment="CENTER_LEFT">
+                <ComboBox fx:id="budgetPlanPicker" promptText="%Choose a budget plan"
+                          accessibleText="%Choose a budget plan" styleClass="dashboard-plan-picker" minWidth="0"/>
+            </HBox>
             <Label fx:id="emptyBudgetPlans" text="%No budget plans yet." styleClass="card-title" wrapText="true"/>
         </VBox>
         <Button fx:id="showMonthlyLimits" styleClass="button-secondary,dashboard-transactions" minWidth="-Infinity"/>

@@ -72,17 +72,20 @@ class TransactionHistoryResetTest {
     @Test
     void failureToSaveThePdfKeepsAllTransactionsAndUndo() throws Exception {
         add("Original");
+        Path daily = new BackupService(database, CLOCK).backupIfNeeded().orElseThrow().file();
         Path existing = folder.resolve("existing.pdf");
         Files.writeString(existing, "do not overwrite");
 
         assertThrows(IOException.class, () -> reset.execute(existing));
         assertEquals("do not overwrite", Files.readString(existing));
+        assertTrue(Files.exists(daily));
+        assertTrue(plans.hasCreatedPlan());
         assertEquals(1, transactions.findByRange(RANGE).size());
         assertTrue(commands.history().canUndo());
     }
 
     @Test
-    void exportsAcrossPagesBeforeClearingAndKeepsOtherData() throws Exception {
+    void exportsAcrossPagesBeforeResettingEverything() throws Exception {
         var first = add("غداء Lunch");
         for (int i = 0; i < 65; i++) {
             add("Example " + i);
@@ -102,8 +105,17 @@ class TransactionHistoryResetTest {
         assertEquals(2, transactions.findById(first.id()).orElseThrow().version());
         assertFalse(commands.history().canUndo());
         assertFalse(commands.history().canRedo());
-        assertEquals(1, plans.list().size());
-        assertEquals("USD", new SettingsRepository(database).get(CurrencyService.MAIN_KEY).orElseThrow());
+        assertTrue(plans.list().isEmpty());
+        assertFalse(plans.hasCreatedPlan());
+        assertTrue(new SettingsRepository(database).get(CurrencyService.MAIN_KEY).isEmpty());
+        try (var connection = database.connect(); var statement = connection.createStatement()) {
+            for (String table : java.util.List.of("budgets", "savings_goals", "recurring_payments", "accounts")) {
+                try (var rows = statement.executeQuery("SELECT count(*) FROM " + table + " WHERE deleted=0")) {
+                    assertEquals(0, rows.getInt(1), table);
+                }
+            }
+        }
+        assertEquals(11, new CategoryRepository(database, CLOCK).findActive().size());
     }
 
     @Test
@@ -119,6 +131,66 @@ class TransactionHistoryResetTest {
         try (var files = Files.list(folder)) {
             assertFalse(files.anyMatch(path -> path.getFileName().toString().endsWith(".pdf")));
         }
+    }
+
+    @Test
+    void resetRemovesDailyAndRestoreCopiesButLeavesManualExports() throws Exception {
+        var backups = new BackupService(database, CLOCK);
+        Path daily = backups.backupIfNeeded().orElseThrow().file();
+        Path safety = backups.folder().resolve("jeib-before-restore-2026-11-21T12-00-00-000Z.db");
+        Path manual = backups.folder().resolve("manual.db");
+        Files.copy(daily, safety);
+        Files.copy(daily, manual);
+        reset.execute(null);
+        assertFalse(Files.exists(daily));
+        assertFalse(Files.exists(safety));
+        assertTrue(Files.exists(manual));
+    }
+
+    @Test
+    void upgradeKeepsExistingPlanLinksAndSpending() throws Exception {
+        var path = folder.resolve("old.db");
+        org.flywaydb.core.Flyway.configure().dataSource("jdbc:sqlite:" + path + "?foreign_keys=on", null, null)
+                .target("5").load().migrate();
+        var legacy = new Database(path);
+        var categories = new CategoryRepository(legacy, CLOCK);
+        var currency = new CurrencyService(new SettingsRepository(legacy));
+        currency.setMainCurrency(SupportedCurrency.USD);
+        var entries = new TransactionRepository(legacy, CLOCK);
+        var oldPlans = new BudgetPlanRepository(legacy, CLOCK);
+        var budgets = new BudgetPlanService(oldPlans, entries, new CategoryService(categories), currency);
+        var plan = budgets.create("Travels", TODAY, TODAY, "100", SupportedCurrency.USD, Set.of(category));
+        var ledger = new TransactionCommands(new TransactionService(entries, categories, currency, CLOCK, oldPlans),
+                new UndoManager());
+        var entry = ledger.add(new TransactionInput(TransactionType.EXPENSE, "12", SupportedCurrency.USD,
+                TODAY, category, "Lunch", plan.id()));
+
+        legacy.migrate();
+        assertEquals(plan, oldPlans.find(plan.id()).orElseThrow());
+        assertEquals(entry, entries.findById(entry.id()).orElseThrow());
+        assertEquals(1200, budgets.summarize(plan, TODAY).spentMinor());
+        try (var db = legacy.connect(); var sql = db.createStatement(); var rows = sql.executeQuery("PRAGMA foreign_key_check")) {
+            assertFalse(rows.next());
+        }
+    }
+
+    @Test
+    void amountChangePreservesLinkedSpendingAndRejectsStaleEdits() throws Exception {
+        var service = new BudgetPlanService(plans, transactions,
+                new CategoryService(new CategoryRepository(database, CLOCK)),
+                new CurrencyService(new SettingsRepository(database)));
+        var plan = plans.list().getFirst();
+        commands.add(new TransactionInput(TransactionType.EXPENSE, "12.50", SupportedCurrency.USD,
+                TODAY, category, "Lunch", plan.id()));
+        assertThrows(ValidationException.class, () -> service.changeAmount(plan, "0"));
+        service.changeAmount(plan, "55,20");
+        assertThrows(ValidationException.class, () -> service.changeAmount(plan, "80"));
+        var updated = plans.find(plan.id()).orElseThrow();
+        assertEquals(5520, updated.limitMinor());
+        assertEquals(plan.categoryIds(), updated.categoryIds());
+        var summary = service.summarize(updated, TODAY);
+        assertEquals(1250, summary.spentMinor());
+        assertEquals(4270, summary.remainingMinor());
     }
 
     private Transaction add(String note) throws SQLException {
