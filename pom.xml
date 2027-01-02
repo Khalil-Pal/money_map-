@@ -6,7 +6,7 @@
 
     <groupId>com.jeib</groupId>
     <artifactId>jeib</artifactId>
-    <version>0.1.4</version>
+    <version>0.1.5</version>
     <name>Jeib</name>
     <description>A local-first desktop app to plan, track, and review your spending.</description>
 

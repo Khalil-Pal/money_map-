@@ -10,6 +10,28 @@ final class Russian {
 
     private static Map<String, String> translations() {
         var messages = new HashMap<String, String>();
+        messages.put("Starting balance", "Начальный баланс");
+        messages.put("Available balance", "Доступный остаток");
+        messages.put("Savings", "Сбережения");
+        messages.put("Saved", "Накоплено");
+        messages.put("Allocated", "Распределено");
+        messages.put("Allocate income", "Распределить доход");
+        messages.put("Allocate", "Распределить");
+        messages.put("Remove allocation", "Отменить распределение");
+        messages.put("Done", "Готово");
+        messages.put("Choose a budget or savings goal", "Выберите бюджет или цель накопления");
+        messages.put("Enter the amount you had before your first transaction.", "Введите сумму, которая у вас была до первой операции.");
+        messages.put("Savings are set aside from your available balance.", "Сбережения вычитаются из доступного остатка.");
+        messages.put("Changing a budget does not spend money.", "Изменение бюджета не уменьшает баланс.");
+        messages.put("Create a budget or goal first. You can allocate this income later by editing it.", "Сначала создайте бюджет или цель. Позже вы сможете распределить доход при его редактировании.");
+        messages.put("Enter a valid starting balance.", "Введите корректный начальный баланс.");
+        messages.put("Enter an amount up to the income received.", "Укажите сумму в пределах полученного дохода.");
+        messages.put("Save the income before allocating it.", "Сохраните доход перед распределением.");
+        messages.put("Remove the allocation before changing this income.", "Отмените распределение, прежде чем менять доход.");
+        messages.put("This destination is no longer available.", "Выбранный бюджет или цель больше недоступны.");
+        messages.put("Check the amount and exchange rates.", "Проверьте сумму и курсы валют.");
+        messages.put("The limit must exceed the income allocated to this plan.", "Лимит должен превышать сумму, выделенную из доходов на этот план.");
+        messages.put("Remove allocations before changing the currency.", "Отмените распределение доходов перед сменой валюты.");
         messages.put("Dashboard", "Обзор");
         messages.put("Transactions", "Операции");
         messages.put("Budgets", "Бюджеты");

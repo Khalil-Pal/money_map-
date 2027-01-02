@@ -29,7 +29,15 @@ public record Transaction(
         Instant createdAt,
         Instant updatedAt,
         int version,
-        String budgetPlanId) {
+        String budgetPlanId,
+        IncomeAllocation allocation) {
+
+    public Transaction(String id, String accountId, String categoryId, TransactionType type, long amountMinor,
+                       String currency, LocalDate occurredOn, String note, Instant createdAt, Instant updatedAt,
+                       int version, String budgetPlanId) {
+        this(id, accountId, categoryId, type, amountMinor, currency, occurredOn, note, createdAt, updatedAt,
+                version, budgetPlanId, null);
+    }
 
     public Transaction(String id, String accountId, String categoryId, TransactionType type, long amountMinor,
                        String currency, LocalDate occurredOn, String note, Instant createdAt, Instant updatedAt,

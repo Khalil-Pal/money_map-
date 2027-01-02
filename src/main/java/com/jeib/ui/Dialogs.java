@@ -43,6 +43,7 @@ import javafx.scene.layout.Region;
 public final class Dialogs {
 
     private final DialogHost host;
+    private final WalletDialogs walletDialogs;
     private final Supplier<SetupViewModel> setupViewModels;
     private final Supplier<TransactionDialogViewModel> transactionViewModels;
     private final BiFunction<LimitLine, SupportedCurrency, LimitDialogViewModel> limitViewModels;
@@ -53,13 +54,14 @@ public final class Dialogs {
     /**
      * @param afterChange           runs on the JavaFX thread after any save or delete (see DataChanged)
      */
-    public Dialogs(DialogHost host, Supplier<SetupViewModel> setupViewModels,
+    public Dialogs(DialogHost host, WalletDialogs walletDialogs, Supplier<SetupViewModel> setupViewModels,
                    Supplier<TransactionDialogViewModel> transactionViewModels,
                    BiFunction<LimitLine, SupportedCurrency, LimitDialogViewModel> limitViewModels,
                    BiFunction<Category, TransactionType, CategoryDialogViewModel> categoryViewModels,
                    Runnable afterChange,
                    Toasts toasts) {
         this.host = host;
+        this.walletDialogs = walletDialogs;
         this.setupViewModels = setupViewModels;
         this.transactionViewModels = transactionViewModels;
         this.limitViewModels = limitViewModels;
@@ -188,7 +190,12 @@ public final class Dialogs {
             afterChange.run(); // a category may have been added inline before cancellation
             onClose.run();
         };
-        host.show(load("transaction-dialog.fxml", new TransactionDialogController(viewModel, finish, finish)));
+        Runnable saved = () -> {
+            host.close();
+            afterChange.run();
+            walletDialogs.offer(viewModel.savedEntry, onClose);
+        };
+        host.show(load("transaction-dialog.fxml", new TransactionDialogController(viewModel, finish, saved)));
         viewModel.load();
     }
 

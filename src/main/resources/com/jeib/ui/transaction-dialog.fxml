@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
@@ -78,6 +79,7 @@
         <Label fx:id="noteError" styleClass="field-error" wrapText="true"/>
     </VBox>
 
+    <CheckBox fx:id="removeAllocation" text="%Remove allocation"/>
     <Label fx:id="formError" styleClass="field-error" wrapText="true"/>
 
     <HBox styleClass="dialog-buttons">

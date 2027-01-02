@@ -36,8 +36,8 @@ public final class SavingsGoalRepository {
 
     public List<SavingsGoal> list() throws SQLException {
         try (var connection = database.connect(); var statement = connection.prepareStatement("""
-                SELECT id, name, target_amount, saved_amount, currency
-                FROM savings_goals WHERE deleted = 0 ORDER BY name, id""");
+                SELECT id, name, target_amount, total_saved AS saved_amount, currency
+                FROM funded_goals WHERE deleted = 0 ORDER BY name, id""");
              var rows = statement.executeQuery()) {
             var goals = new ArrayList<SavingsGoal>();
             while (rows.next()) {
@@ -51,7 +51,7 @@ public final class SavingsGoalRepository {
     public boolean addSavings(String id, long amount, long maximum) throws SQLException {
         try (var connection = database.connect(); var statement = connection.prepareStatement("""
                 UPDATE savings_goals SET saved_amount = saved_amount + ?, updated_at = ?, version = version + 1
-                WHERE id = ? AND deleted = 0 AND saved_amount <= ?""")) {
+                WHERE id = ? AND deleted = 0 AND (SELECT total_saved FROM funded_goals WHERE id=savings_goals.id) <= ?""")) {
             statement.setLong(1, amount);
             statement.setString(2, Timestamps.now(clock));
             statement.setString(3, id);

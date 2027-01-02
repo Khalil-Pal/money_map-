@@ -80,7 +80,11 @@ public final class BudgetPlanService {
     }
 
     public void changeAmount(BudgetPlan plan, String amount) throws SQLException {
-        if (!plans.changeAmount(plan.id(), plan.limitMinor(), parseLimit(amount))) {
+        long updated = parseLimit(amount);
+        if (updated <= plans.allocated(plan.id())) {
+            throw new ValidationException(t("The limit must exceed the income allocated to this plan."));
+        }
+        if (!plans.changeAmount(plan.id(), plan.limitMinor(), updated)) {
             throw new ValidationException(t("The budget changed. Open it again."));
         }
     }

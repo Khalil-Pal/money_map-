@@ -3,6 +3,9 @@ package com.jeib.repository;
 import com.jeib.db.Database;
 import com.jeib.db.Timestamps;
 import com.jeib.model.DateRange;
+import com.jeib.model.IncomeAllocation;
+import com.jeib.model.Wallet;
+import com.jeib.model.SupportedCurrency;
 import com.jeib.model.Transaction;
 import com.jeib.model.TransactionType;
 import java.sql.Connection;
@@ -19,7 +22,8 @@ import java.util.Optional;
 public final class TransactionRepository {
 
     private static final String COLUMNS = """
-            id, account_id, category_id, type, amount, currency, occurred_on, note, created_at, updated_at, version, budget_plan_id""";
+            id, account_id, category_id, type, amount, currency, occurred_on, note, created_at, updated_at, version, budget_plan_id,
+            funded_plan, funded_goal, allocated, credited""";
 
     private final Database database;
     private final Clock clock;
@@ -30,7 +34,7 @@ public final class TransactionRepository {
     }
 
     public void insert(Transaction t) throws SQLException {
-        String sql = "INSERT INTO transactions (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO transactions (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, t.id());
@@ -45,6 +49,7 @@ public final class TransactionRepository {
             statement.setString(10, Timestamps.format(t.updatedAt()));
             statement.setInt(11, t.version());
             statement.setString(12, t.budgetPlanId());
+            bindAllocation(statement, 13, t.allocation());
             statement.executeUpdate();
         }
     }
@@ -63,7 +68,8 @@ public final class TransactionRepository {
         String sql = """
                 UPDATE transactions
                 SET account_id = ?, category_id = ?, type = ?, amount = ?, currency = ?, occurred_on = ?, note = ?,
-                    updated_at = ?, version = ?, budget_plan_id = ?, sync_state = 'PENDING'
+                    updated_at = ?, version = ?, budget_plan_id = ?,
+                    funded_plan = ?, funded_goal = ?, allocated = ?, credited = ?, sync_state = 'PENDING'
                 WHERE id = ? AND deleted = 0 AND version = ?""";
         try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -77,8 +83,9 @@ public final class TransactionRepository {
             statement.setString(8, Timestamps.format(t.updatedAt()));
             statement.setInt(9, t.version());
             statement.setString(10, t.budgetPlanId());
-            statement.setString(11, t.id());
-            statement.setInt(12, t.version() - 1);
+            bindAllocation(statement, 11, t.allocation());
+            statement.setString(15, t.id());
+            statement.setInt(16, t.version() - 1);
             return statement.executeUpdate() == 1;
         }
     }
@@ -206,6 +213,50 @@ public final class TransactionRepository {
         }
     }
 
+    private static void bindAllocation(PreparedStatement sql, int first, IncomeAllocation allocation) throws SQLException {
+        sql.setString(first, allocation == null ? null : allocation.planId());
+        sql.setString(first + 1, allocation == null ? null : allocation.goalId());
+        sql.setLong(first + 2, allocation == null ? 0 : allocation.amount());
+        sql.setLong(first + 3, allocation == null ? 0 : allocation.credit());
+    }
+
+    public Wallet wallet(LocalDate today) throws SQLException {
+        Wallet wallet = new Wallet();
+        // Both totals must come from the same SQLite snapshot, even during a simultaneous save.
+        try (var connection = database.connect();
+             var query = connection.prepareStatement("""
+                     SELECT currency, SUM(CASE WHEN type='INCOME' THEN amount ELSE -amount END), 0
+                     FROM transactions WHERE deleted=0 AND occurred_on<=? GROUP BY currency
+                     UNION ALL
+                     SELECT currency, SUM(total_saved), 1 FROM funded_goals WHERE deleted=0 GROUP BY currency""")) {
+            query.setString(1, today.toString());
+            try (var rows = query.executeQuery()) {
+                while (rows.next()) {
+                    var currency = SupportedCurrency.valueOf(rows.getString(1));
+                    if (rows.getBoolean(3)) wallet.saved(currency, rows.getLong(2));
+                    else wallet.add(currency, rows.getLong(2));
+                }
+            }
+        }
+        return wallet;
+    }
+
+    public List<IncomeAllocation.Target> targets() throws SQLException {
+        List<IncomeAllocation.Target> options = new ArrayList<>();
+        try (var connection = database.connect(); var statement = connection.createStatement();
+             var rows = statement.executeQuery("""
+                     SELECT id, name, 0 AS goal, currency, total_limit AS current FROM funded_plans WHERE deleted=0
+                     UNION ALL
+                     SELECT id, name, 1, currency, total_saved FROM funded_goals WHERE deleted=0
+                     ORDER BY goal, name, id""")) {
+            while (rows.next()) {
+                options.add(new IncomeAllocation.Target(rows.getString(1), rows.getString(2), rows.getBoolean(3),
+                        SupportedCurrency.valueOf(rows.getString(4)), rows.getLong(5)));
+            }
+        }
+        return options;
+    }
+
     private static Transaction map(ResultSet row) throws SQLException {
         return new Transaction(
                 row.getString("id"),
@@ -219,6 +270,8 @@ public final class TransactionRepository {
                 Timestamps.parse(row.getString("created_at")),
                 Timestamps.parse(row.getString("updated_at")),
                 row.getInt("version"),
-                row.getString("budget_plan_id"));
+                row.getString("budget_plan_id"),
+                row.getLong("allocated") == 0 ? null : new IncomeAllocation(row.getString("funded_plan"),
+                        row.getString("funded_goal"), row.getLong("allocated"), row.getLong("credited")));
     }
 }

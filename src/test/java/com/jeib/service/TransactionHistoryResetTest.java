@@ -147,11 +147,12 @@ class TransactionHistoryResetTest {
         assertTrue(Files.exists(manual));
     }
 
-    @Test
-    void upgradeKeepsExistingPlanLinksAndSpending() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"5", "6"})
+    void upgradeKeepsExistingPlanLinksAndSpending(String version) throws Exception {
         var path = folder.resolve("old.db");
         org.flywaydb.core.Flyway.configure().dataSource("jdbc:sqlite:" + path + "?foreign_keys=on", null, null)
-                .target("5").load().migrate();
+                .target(version).load().migrate();
         var legacy = new Database(path);
         var categories = new CategoryRepository(legacy, CLOCK);
         var currency = new CurrencyService(new SettingsRepository(legacy));
@@ -159,11 +160,23 @@ class TransactionHistoryResetTest {
         var entries = new TransactionRepository(legacy, CLOCK);
         var oldPlans = new BudgetPlanRepository(legacy, CLOCK);
         var budgets = new BudgetPlanService(oldPlans, entries, new CategoryService(categories), currency);
-        var plan = budgets.create("Travels", TODAY, TODAY, "100", SupportedCurrency.USD, Set.of(category));
-        var ledger = new TransactionCommands(new TransactionService(entries, categories, currency, CLOCK, oldPlans),
-                new UndoManager());
-        var entry = ledger.add(new TransactionInput(TransactionType.EXPENSE, "12", SupportedCurrency.USD,
-                TODAY, category, "Lunch", plan.id()));
+        // Seed the old schema directly. The live repositories now read V7 allocation columns.
+        var plan = new com.jeib.model.BudgetPlan(java.util.UUID.randomUUID().toString(), "Travels",
+                RANGE, 10000, SupportedCurrency.USD, Set.of(category));
+        oldPlans.insert(plan);
+        var entry = Transaction.create(category, TransactionType.EXPENSE, 1200, "USD", TODAY, "Lunch", CLOCK, plan.id());
+        try (var connection = legacy.connect(); var insert = connection.prepareStatement("""
+                INSERT INTO transactions(id, category_id, type, amount, currency, occurred_on, note, budget_plan_id,
+                                         created_at, updated_at, version)
+                VALUES (?, ?, 'EXPENSE', 1200, 'USD', ?, 'Lunch', ?, ?, ?, 1)""")) {
+            insert.setString(1, entry.id());
+            insert.setString(2, category);
+            insert.setString(3, TODAY.toString());
+            insert.setString(4, plan.id());
+            insert.setString(5, CLOCK.instant().toString());
+            insert.setString(6, CLOCK.instant().toString());
+            insert.executeUpdate();
+        }
 
         legacy.migrate();
         assertEquals(plan, oldPlans.find(plan.id()).orElseThrow());
@@ -191,6 +204,70 @@ class TransactionHistoryResetTest {
         var summary = service.summarize(updated, TODAY);
         assertEquals(1250, summary.spentMinor());
         assertEquals(4270, summary.remainingMinor());
+    }
+
+    @Test
+    void allocatingReassigningAndUndoKeepTheSameIncome() throws Exception {
+        var settings = new CurrencyService(new SettingsRepository(database));
+        settings.saveOpening(SupportedCurrency.USD, "٧٠٠");
+        var plan = plans.list().getFirst();
+        var goals = new SavingsGoalRepository(database, CLOCK);
+        var salary = "ee0d97a3-17cf-4704-ad63-4fe0a9cd69bb";
+        var income = commands.add(new TransactionInput(TransactionType.INCOME,"1000",SupportedCurrency.USD,
+                TODAY,salary,"Salary"));
+        assertEquals(170000,settings.balance(transactions.wallet(TODAY)).available());
+        var targets = transactions.targets();
+        assertEquals(2,targets.size());
+        var toPlan = com.jeib.model.IncomeAllocation.assign(income.amountMinor(), SupportedCurrency.USD, 20000,
+                targets.getFirst(),settings.rates(),null);
+        var allocated = commands.allocate(income,toPlan);
+        assertEquals(30000,plans.list().getFirst().limitMinor());
+        assertEquals(170000,settings.balance(transactions.wallet(TODAY)).available());
+        assertTrue(transactions.sumExpensesByCategory(RANGE).isEmpty());
+        assertThrows(ValidationException.class, () -> commands.allocate(income,toPlan));
+        assertTrue(plans.changeAmount(plan.id(),30000,35000));
+        assertEquals(35000,plans.list().getFirst().limitMinor());
+        var toGoal = com.jeib.model.IncomeAllocation.assign(income.amountMinor(),SupportedCurrency.USD,10000,
+                targets.getLast(),settings.rates(),toPlan);
+        var moved = commands.allocate(allocated,toGoal);
+        assertEquals(15000,plans.list().getFirst().limitMinor());
+        assertEquals(10000,goals.list().getFirst().savedMinor());
+        assertEquals(160000,settings.balance(transactions.wallet(TODAY)).available());
+        assertEquals(1,transactions.findByRange(RANGE).size());
+        assertThrows(ValidationException.class,() -> commands.edit(moved.id(),
+                new TransactionInput(TransactionType.INCOME,"1",SupportedCurrency.USD,TODAY,salary,"Salary",null,toGoal)));
+        commands.history().undo();
+        assertEquals(35000,plans.list().getFirst().limitMinor());
+        assertEquals(0,goals.list().getFirst().savedMinor());
+        commands.history().redo();
+        assertEquals(10000,goals.list().getFirst().savedMinor());
+        assertTrue(goals.addSavings(goals.list().getFirst().id(),5000,TransactionService.MAX_AMOUNT_MINOR));
+        commands.allocate(transactions.findById(income.id()).orElseThrow(),null);
+        assertEquals(5000,goals.list().getFirst().savedMinor());
+        assertEquals(165000,settings.balance(transactions.wallet(TODAY)).available());
+        commands.history().undo();
+        reset.execute(folder.resolve("wallet.pdf"));
+        assertTrue(new SettingsRepository(database).get("wallet.opening").isEmpty());
+        assertEquals(null,transactions.findById(income.id()).orElseThrow().allocation());
+        assertTrue(transactions.targets().isEmpty());
+    }
+
+    @Test
+    void availableIncludesPriorMonthsAndExcludesFutureAndUndoneEntries() throws Exception {
+        var currency = new CurrencyService(new SettingsRepository(database));
+        currency.saveOpening(SupportedCurrency.USD,"-5.50");
+        for (LocalDate day : java.util.List.of(TODAY.minusMonths(1), TODAY.plusDays(1), TODAY)) {
+            commands.add(new TransactionInput(TransactionType.EXPENSE,"2.50",SupportedCurrency.USD,day,category,""));
+        }
+        assertEquals(-1050,currency.balance(transactions.wallet(TODAY)).available());
+        commands.history().undo();
+        assertEquals(-800,currency.balance(transactions.wallet(TODAY)).available());
+        commands.history().redo();
+        assertEquals(-1050,currency.balance(transactions.wallet(TODAY)).available());
+        currency.setRate(SupportedCurrency.EUR,"0.5");
+        currency.setMainCurrency(SupportedCurrency.EUR);
+        assertEquals(-2100,currency.balance(transactions.wallet(TODAY)).available());
+        assertThrows(ValidationException.class, () -> currency.saveOpening(SupportedCurrency.EUR,"abc"));
     }
 
     private Transaction add(String note) throws SQLException {

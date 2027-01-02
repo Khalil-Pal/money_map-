@@ -1,6 +1,7 @@
 package com.jeib.service;
 
 import com.jeib.model.SupportedCurrency;
+import com.jeib.model.IncomeAllocation;
 import com.jeib.model.TransactionType;
 import java.time.LocalDate;
 
@@ -18,7 +19,17 @@ public record TransactionInput(
         LocalDate occurredOn,
         String categoryId,
         String note,
-        String budgetPlanId) {
+        String budgetPlanId,
+        IncomeAllocation allocation) {
+
+    public TransactionInput(TransactionType type, String amountText, SupportedCurrency currency,
+                            LocalDate occurredOn, String categoryId, String note, String budgetPlanId) {
+        this(type, amountText, currency, occurredOn, categoryId, note, budgetPlanId, null);
+    }
+
+    public TransactionInput withAllocation(IncomeAllocation value) {
+        return new TransactionInput(type, amountText, currency, occurredOn, categoryId, note, budgetPlanId, value);
+    }
 
     public TransactionInput(TransactionType type, String amountText, SupportedCurrency currency,
                             LocalDate occurredOn, String categoryId, String note) {

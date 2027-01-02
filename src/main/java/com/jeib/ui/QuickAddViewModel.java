@@ -5,6 +5,7 @@ import static com.jeib.i18n.Messages.t;
 import com.jeib.model.Category;
 import com.jeib.model.SupportedCurrency;
 import com.jeib.model.TransactionType;
+import com.jeib.model.Transaction;
 import com.jeib.service.CategoryService;
 import com.jeib.service.CurrencyService;
 import com.jeib.service.QuickAddParser;
@@ -35,6 +36,11 @@ public final class QuickAddViewModel {
     private final CurrencyService currencies;
     private final Clock clock;
     private final Runnable afterAdd;
+    private Consumer<Transaction> added = entry -> {};
+
+    public void onAdded(Consumer<Transaction> listener) {
+        added = listener;
+    }
 
     private final StringProperty text = new SimpleStringProperty("");
     private final StringProperty preview = new SimpleStringProperty("");
@@ -128,8 +134,8 @@ public final class QuickAddViewModel {
     // ---- adding -------------------------------------------------------------
 
     /** Database work for {@link #submit}; tests call it directly. */
-    void addNow(QuickAddParser.Parsed parsed) throws SQLException {
-        commands.add(parsed.input());
+    Transaction addNow(QuickAddParser.Parsed parsed) throws SQLException {
+        return commands.add(parsed.input());
     }
 
     /**
@@ -148,17 +154,17 @@ public final class QuickAddViewModel {
             previewIsError.set(true);
             return;
         }
-        Task<Void> task = new Task<>() {
+        Task<Transaction> task = new Task<>() {
             @Override
-            protected Void call() throws Exception {
-                addNow(parsed);
-                return null;
+            protected Transaction call() throws Exception {
+                return addNow(parsed);
             }
         };
         task.setOnSucceeded(event -> {
             saving.set(false);
             text.set("");
             afterAdd.run();
+            added.accept(task.getValue());
             onAdded.accept(t("Added {0} · {1}.", com.jeib.i18n.Messages.ltr(
                     (parsed.input().type() == TransactionType.INCOME ? "+" : "")
                     + parsed.input().currency().formatPlain(parsed.amountMinor())), parsed.category().name()));

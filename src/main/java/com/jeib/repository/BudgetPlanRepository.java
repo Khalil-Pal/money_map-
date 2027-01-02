@@ -25,16 +25,29 @@ public final class BudgetPlanRepository {
         this.clock = clock;
     }
 
+    public long allocated(String id) throws SQLException {
+        try (var connection = database.connect();
+             var query = connection.prepareStatement("SELECT extra FROM funded_plans WHERE id=? AND deleted=0")) {
+            query.setString(1, id);
+            try (var row = query.executeQuery()) {
+                return row.next() ? row.getLong(1) : 0;
+            }
+        }
+    }
+
     /** Update only the limit. Keep the plan ID, its category links and every assigned expense. */
     public boolean changeAmount(String id, long expected, long amount) throws SQLException {
         try (var connection = database.connect();
              var update = connection.prepareStatement("""
-                     UPDATE budget_plans SET limit_amount = ?, version = version + 1, updated_at = ?
-                     WHERE id = ? AND deleted = 0 AND limit_amount = ?""")) {
+                     UPDATE budget_plans SET limit_amount = ? - (SELECT extra FROM funded_plans WHERE id=budget_plans.id), version = version + 1, updated_at = ?
+                     WHERE id = ? AND deleted = 0
+                     AND (SELECT total_limit FROM funded_plans WHERE id=budget_plans.id) = ?
+                     AND (SELECT extra FROM funded_plans WHERE id=budget_plans.id) < ?""")) {
             update.setLong(1, amount);
             update.setString(2, Timestamps.now(clock));
             update.setString(3, id);
             update.setLong(4, expected);
+            update.setLong(5, amount);
             return update.executeUpdate() == 1;
         }
     }
@@ -91,8 +104,8 @@ public final class BudgetPlanRepository {
 
     private List<BudgetPlan> read(String id) throws SQLException {
         String sql = """
-                SELECT p.id, p.name, p.start_date, p.end_date, p.limit_amount, p.currency, c.category_id
-                FROM budget_plans p
+                SELECT p.id, p.name, p.start_date, p.end_date, p.total_limit AS limit_amount, p.currency, c.category_id
+                FROM funded_plans p
                 JOIN budget_plan_categories c ON c.plan_id = p.id
                 WHERE p.deleted = 0
                 """ + (id == null ? "" : " AND p.id = ?") + " ORDER BY p.start_date DESC, p.name, p.id";
