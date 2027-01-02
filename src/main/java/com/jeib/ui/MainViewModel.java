@@ -122,7 +122,7 @@ public final class MainViewModel {
         setupNeeded.set(false);
     }
 
-    boolean currencySetupNeeded() {
+    public boolean currencySetupNeeded() {
         return currencySetupNeeded;
     }
 

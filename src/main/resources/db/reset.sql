@@ -1,6 +1,7 @@
 -- Keep sync tombstones, but remove the financial values and free all active names.
 UPDATE transactions SET deleted=1, version=version+1, updated_at=?, sync_state='PENDING', amount=1,
-    note=NULL, account_id=NULL, budget_plan_id=NULL, occurred_on='1970-01-01', currency='USD',
+    note=NULL, account_id=NULL, budget_plan_id=NULL,
+    funded_plan=NULL, funded_goal=NULL, allocated=0, credited=0, occurred_on='1970-01-01', currency='USD',
     category_id=(SELECT id FROM category_defaults WHERE built_in=1 AND kind=transactions.type);
 DELETE FROM budget_plan_categories;
 UPDATE budget_plans SET deleted=1, version=version+1, updated_at=?, name='', limit_amount=1,

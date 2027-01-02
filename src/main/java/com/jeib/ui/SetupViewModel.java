@@ -24,6 +24,7 @@ public final class SetupViewModel {
     private final ObjectProperty<SupportedCurrency> choice = new SimpleObjectProperty<>();
     private final StringProperty error = new SimpleStringProperty("");
     private final BooleanProperty saving = new SimpleBooleanProperty(false);
+    final StringProperty opening = new SimpleStringProperty("");
     private final BooleanBinding canSave = choice.isNotNull().and(saving.not());
 
     public SetupViewModel(CurrencyService currencies, LanguageSwitcher languages) {
@@ -38,6 +39,7 @@ public final class SetupViewModel {
 
     /** Saves the chosen currency in the background, then runs {@code onDone} on the JavaFX thread. */
     public void save(Runnable onDone) {
+        String initial = opening.get();
         SupportedCurrency chosen = choice.get();
         if (chosen == null) {
             return;
@@ -45,7 +47,7 @@ public final class SetupViewModel {
         Task<Void> task = new Task<>() {
             @Override
             protected Void call() throws Exception {
-                saveNow(chosen);
+                currencies.setInitialCurrency(chosen, initial);
                 return null;
             }
         };

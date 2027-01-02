@@ -3,6 +3,7 @@ package com.jeib.service;
 import static com.jeib.i18n.Messages.t;
 
 import com.jeib.model.ExchangeRates;
+import com.jeib.model.Wallet;
 import com.jeib.model.SupportedCurrency;
 import com.jeib.repository.SettingsRepository;
 import java.math.BigDecimal;
@@ -41,7 +42,31 @@ public final class CurrencyService {
 
     /** Records both steps of the new setup so a restart can resume after currency selection. */
     public void setInitialCurrency(SupportedCurrency currency) throws SQLException {
-        settings.save(Map.of(MAIN_KEY, currency.name(), FIRST_PLAN_REQUIRED, "true"));
+        setInitialCurrency(currency, "");
+    }
+
+    public void setInitialCurrency(SupportedCurrency currency, String opening) throws SQLException {
+        settings.save(Map.of(MAIN_KEY, currency.name(), FIRST_PLAN_REQUIRED, "true",
+                Wallet.OPENING, openingValue(opening), Wallet.UNIT, currency.name()));
+    }
+
+    public void saveOpening(SupportedCurrency unit, String opening) throws SQLException {
+        settings.save(Map.of(Wallet.OPENING, openingValue(opening), Wallet.UNIT, unit.name()));
+    }
+
+    private static String openingValue(String text) {
+        try {
+            return Long.toString(Wallet.parseOpening(text));
+        } catch (IllegalArgumentException | ArithmeticException e) {
+            throw new ValidationException(t("Enter a valid starting balance."));
+        }
+    }
+
+    public Wallet.Balance balance(Wallet wallet) throws SQLException {
+        var rates = rates();
+        var values = settings.findByPrefix("wallet.");
+        return wallet.calculate(rates, Long.parseLong(values.getOrDefault(Wallet.OPENING, "0")),
+                SupportedCurrency.valueOf(values.getOrDefault(Wallet.UNIT, rates.main().name())));
     }
 
     public boolean requiresFirstPlan() throws SQLException {

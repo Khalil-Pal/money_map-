@@ -9,6 +9,17 @@
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.jeib.ui.DashboardController" styleClass="dashboard-page">
+    <HBox styleClass="card" alignment="CENTER_LEFT" spacing="20">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="%Available balance" styleClass="section-label"/>
+            <Label fx:id="cashBalance" styleClass="card-title" wrapText="true"/>
+        </VBox>
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="%Savings" styleClass="section-label"/>
+            <Label fx:id="savingsBalance" styleClass="card-title" wrapText="true"/>
+        </VBox>
+        <Button fx:id="editBalance" text="%Starting balance" styleClass="button-secondary"/>
+    </HBox>
     <HBox fx:id="planControls" spacing="12" alignment="BOTTOM_LEFT">
         <VBox spacing="5" HBox.hgrow="ALWAYS">
             <Label text="%Budget plan" styleClass="section-label"/>

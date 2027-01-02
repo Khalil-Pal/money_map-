@@ -62,6 +62,9 @@ public final class TransactionDialogViewModel {
     private final ObservableList<BudgetPlan> availablePlans = FXCollections.observableArrayList();
     private final StringProperty budgetPlanId = new SimpleStringProperty();
 
+    Transaction savedEntry;
+    com.jeib.model.IncomeAllocation previousAllocation;
+    final BooleanProperty clearAllocation = new SimpleBooleanProperty(false);
     private String editingId; // null while adding
     private final StringProperty title = new SimpleStringProperty(t("New transaction"));
     private final BooleanProperty editing = new SimpleBooleanProperty(false);
@@ -132,6 +135,8 @@ public final class TransactionDialogViewModel {
 
     public void startNew() {
         editingId = null;
+        previousAllocation = null;
+        clearAllocation.set(false);
         editing.set(false);
         title.set(t("New transaction"));
         type.set(TransactionType.EXPENSE);
@@ -145,6 +150,8 @@ public final class TransactionDialogViewModel {
 
     public void startEdit(Transaction transaction) {
         editingId = transaction.id();
+        previousAllocation = transaction.allocation();
+        clearAllocation.set(false);
         editing.set(true);
         title.set(t("Edit transaction"));
         type.set(transaction.type());
@@ -210,7 +217,7 @@ public final class TransactionDialogViewModel {
 
     SaveRequest request() {
         TransactionInput input = new TransactionInput(type.get(), amount.get(), currency.get(), date.get(),
-                categoryId.get(), note.get(), budgetPlanId.get());
+                categoryId.get(), note.get(), budgetPlanId.get(), clearAllocation.get() ? null : previousAllocation);
         // Save the rate when it's new (nothing saved yet, even if the field is empty: the service then
         // says what's missing) or when the user changed it.
         String saved = savedRateText(currency.get());
@@ -228,9 +235,9 @@ public final class TransactionDialogViewModel {
                 currencies.setRate(request.input().currency(), request.rateText());
             }
             if (request.editingId() == null) {
-                transactions.add(request.input());
+                savedEntry = transactions.add(request.input());
             } else {
-                transactions.edit(request.editingId(), request.input());
+                savedEntry = transactions.edit(request.editingId(), request.input());
             }
             return Map.of();
         } catch (ValidationException e) {

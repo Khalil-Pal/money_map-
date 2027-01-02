@@ -52,6 +52,8 @@ import com.jeib.ui.QuickAddViewModel;
 import com.jeib.ui.SettingsController;
 import com.jeib.ui.SettingsViewModel;
 import com.jeib.ui.SetupViewModel;
+import com.jeib.ui.WalletDialogs;
+import com.jeib.ui.WalletViewModel;
 import com.jeib.ui.Toasts;
 import com.jeib.ui.ThemeMode;
 import com.jeib.ui.TransactionDialogViewModel;
@@ -126,6 +128,9 @@ public class JeibApp extends Application {
                 preferences, clock, initialThemeMode);
         // Any save, delete, undo, or limit change fires this; every page that shows data listens.
         DataChanged dataChanged = new DataChanged();
+        var wallet = new WalletViewModel(transactionRepository, transactionCommands, currencyService, clock);
+        dataChanged.listen(wallet::reload);
+        planning.onGoalsChanged(wallet::reload);
         TransactionsViewModel transactions = new TransactionsViewModel(transactionService,
                 categoryService, main.monthProperty(), main.customRangeProperty(), main.readyProperty());
         BudgetsViewModel budgets = new BudgetsViewModel(budgetService, main.monthProperty(), main.readyProperty());
@@ -169,12 +174,15 @@ public class JeibApp extends Application {
         main.readyProperty().addListener((obs, was, ready) -> {
             if (ready) {
                 settings.load();
+                if (!main.currencySetupNeeded()) wallet.reload();
             }
         });
         QuickAddViewModel quickAdd = new QuickAddViewModel(transactionCommands, categoryService, currencyService,
                 clock, dataChanged);
         DialogHost dialogHost = new DialogHost();
-        Dialogs dialogs = new Dialogs(dialogHost,
+        var walletDialogs = new WalletDialogs(dialogHost, wallet, dataChanged);
+        quickAdd.onAdded(entry -> walletDialogs.offer(entry, () -> {}));
+        Dialogs dialogs = new Dialogs(dialogHost, walletDialogs,
                 () -> new SetupViewModel(currencyService, languages),
                 () -> new TransactionDialogViewModel(transactionCommands, categoryService, currencyService, clock, planService),
                 (line, mainCurrency) -> new LimitDialogViewModel(budgetService, line, mainCurrency),
@@ -197,7 +205,7 @@ public class JeibApp extends Application {
                         () -> openPlan.accept(true));
             }
             if (type == DashboardController.class) {
-                return new DashboardController(navigation, plans, () -> openPlan.accept(false));
+                return new DashboardController(navigation, plans, () -> openPlan.accept(false), wallet, walletDialogs);
             }
             if (type == SettingsController.class) {
                 return new SettingsController(settings, main, database.file(), languages, backups, toasts, updates,

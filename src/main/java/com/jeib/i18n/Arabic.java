@@ -17,6 +17,28 @@ final class Arabic {
 
     private static Map<String, String> build() {
         Map<String, String> m = new HashMap<>();
+        m.put("Starting balance", "الرصيد الافتتاحي");
+        m.put("Available balance", "الرصيد المتاح");
+        m.put("Savings", "المدخرات");
+        m.put("Saved", "المبلغ المدّخر");
+        m.put("Allocated", "المبلغ المخصّص");
+        m.put("Allocate income", "تخصيص الدخل");
+        m.put("Allocate", "تخصيص");
+        m.put("Remove allocation", "إلغاء التخصيص");
+        m.put("Done", "تم");
+        m.put("Choose a budget or savings goal", "اختر ميزانية أو هدف ادخار");
+        m.put("Enter the amount you had before your first transaction.", "أدخل المبلغ الذي كان لديك قبل أول معاملة.");
+        m.put("Savings are set aside from your available balance.", "يُخصم مبلغ الادخار من الرصيد المتاح.");
+        m.put("Changing a budget does not spend money.", "تعديل الميزانية لا يخصم مالًا من الرصيد.");
+        m.put("Create a budget or goal first. You can allocate this income later by editing it.", "أنشئ ميزانية أو هدفًا أولًا. يمكنك تخصيص الدخل لاحقًا عند تعديله.");
+        m.put("Enter a valid starting balance.", "أدخل رصيدًا افتتاحيًا صالحًا.");
+        m.put("Enter an amount up to the income received.", "أدخل مبلغًا لا يتجاوز الدخل المستلم.");
+        m.put("Save the income before allocating it.", "احفظ الدخل قبل تخصيصه.");
+        m.put("Remove the allocation before changing this income.", "ألغِ التخصيص قبل تغيير هذا الدخل.");
+        m.put("This destination is no longer available.", "هذه الوجهة لم تعد متاحة.");
+        m.put("Check the amount and exchange rates.", "تحقق من المبلغ وأسعار الصرف.");
+        m.put("The limit must exceed the income allocated to this plan.", "يجب أن يتجاوز الحد الدخل المخصص لهذه الخطة.");
+        m.put("Remove allocations before changing the currency.", "ألغِ التخصيصات قبل تغيير العملة.");
 
         // ---- navigation, pages, common words
         m.put("Dashboard", "لوحة المعلومات");

@@ -82,6 +82,13 @@ public final class TransactionsController {
         Label date = label(row.date(), "tx-col-date", "muted");
 
         Label note = row.note() == null ? label(t("No note"), "tx-col-note", "muted") : label(row.note(), "tx-col-note");
+        var allocation = row.source().allocation();
+        if (allocation != null) {
+            var unit = com.jeib.model.SupportedCurrency.valueOf(row.source().currency());
+            var detail = t("Allocated") + " " + unit.format(allocation.amount());
+            note.setText(row.note() == null ? detail : row.note() + " · " + detail);
+            note.setTooltip(new javafx.scene.control.Tooltip(note.getText()));
+        }
         note.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(note, Priority.ALWAYS);
 

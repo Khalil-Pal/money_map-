@@ -20,6 +20,7 @@ public final class SetupController {
     @FXML private FlowPane choices;
     @FXML private FlowPane languageBox;
     @FXML private Label error;
+    @FXML private javafx.scene.control.TextField openingBalance;
     @FXML private Button continueButton;
 
     public SetupController(SetupViewModel viewModel, Runnable onDone) {
@@ -55,6 +56,7 @@ public final class SetupController {
         group.selectedToggleProperty().addListener((obs, old, selected) -> viewModel.choiceProperty()
                 .set(selected == null ? null : (SupportedCurrency) selected.getUserData()));
 
+        openingBalance.textProperty().bindBidirectional(viewModel.opening);
         error.textProperty().bind(viewModel.errorProperty());
         error.visibleProperty().bind(Bindings.isNotEmpty(viewModel.errorProperty()));
         error.managedProperty().bind(error.visibleProperty());

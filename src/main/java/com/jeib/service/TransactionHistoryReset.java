@@ -84,11 +84,19 @@ public final class TransactionHistoryReset {
             try (var output = Files.newOutputStream(temporary); var pdf = new HistoryPdf(output, Messages.rightToLeft())) {
                 pdf.heading(t("Jeib data export"));
                 pdf.row(Messages.ltr(LocalDate.now(clock).toString()));
+                section(connection, pdf, t("Starting balance"), """
+                        SELECT CAST(value AS INTEGER) AS amount,
+                               (SELECT value FROM settings WHERE key='wallet.currency') AS currency
+                        FROM settings WHERE key='wallet.opening'
+                        """, row -> amount(row, "amount", "currency"));
                 section(connection, pdf, t("Transactions"), """
-                        SELECT t.occurred_on, t.type, t.amount, t.currency, t.note,
+                        SELECT t.occurred_on, t.type, t.amount, t.currency, t.note, t.allocated, t.credited,
+                               COALESCE(fp.name, fg.name) AS destination, COALESCE(fp.currency, fg.currency) AS dest_unit,
                                c.id AS category_id, c.name AS category_name, p.name AS plan, a.name AS account
                         FROM transactions t JOIN categories c ON c.id = t.category_id
                         LEFT JOIN budget_plans p ON p.id = t.budget_plan_id
+                        LEFT JOIN budget_plans fp ON fp.id=t.funded_plan AND fp.deleted=0
+                        LEFT JOIN savings_goals fg ON fg.id=t.funded_goal AND fg.deleted=0
                         LEFT JOIN accounts a ON a.id = t.account_id
                         WHERE t.deleted = 0 ORDER BY t.occurred_on, t.created_at, t.id
                         """, row -> {
@@ -96,6 +104,10 @@ public final class TransactionHistoryReset {
                             kind(row.getString("type")), amount(row, "amount", "currency"), category(row));
                     if (row.getString("plan") != null) {
                         line += "\n" + t("Budget plan: {0}", row.getString("plan"));
+                    }
+                    if (row.getString("destination") != null) {
+                        line += "\n" + t("Allocated") + " · " + amount(row, "allocated", "currency") + " → "
+                                + row.getString("destination") + " · " + amount(row, "credited", "dest_unit");
                     }
                     if (row.getString("account") != null) {
                         line += "\n" + t("Account: {0}", row.getString("account"));
@@ -106,8 +118,8 @@ public final class TransactionHistoryReset {
                     return line;
                 });
                 section(connection, pdf, t("Budget plans"), """
-                        SELECT p.name, p.start_date, p.end_date, p.limit_amount, p.currency, p.id
-                        FROM budget_plans p WHERE deleted = 0 ORDER BY start_date, name, id
+                        SELECT p.name, p.start_date, p.end_date, p.total_limit AS limit_amount, p.currency, p.id
+                        FROM funded_plans p WHERE deleted = 0 ORDER BY start_date, name, id
                         """, row -> t("{0} · {1} · {2}", row.getString("name"),
                         t("{0} to {1}", Messages.ltr(row.getString("start_date")), Messages.ltr(row.getString("end_date"))),
                         amount(row, "limit_amount", "currency"))
@@ -136,8 +148,8 @@ public final class TransactionHistoryReset {
                         amount(row, "amount", "currency"))
                         + (row.getString("note") == null ? "" : "\n" + t("Note: {0}", row.getString("note"))));
                 section(connection, pdf, t("Savings goals"), """
-                        SELECT name, target_amount, saved_amount, currency
-                        FROM savings_goals WHERE deleted = 0 ORDER BY name, id
+                        SELECT name, target_amount, total_saved AS saved_amount, currency
+                        FROM funded_goals WHERE deleted = 0 ORDER BY name, id
                         """, row -> t("{0} · {1}", row.getString("name"),
                         t("{0} saved of {1}", amount(row, "saved_amount", "currency"), amount(row, "target_amount", "currency"))));
                 section(connection, pdf, t("Settings"), """

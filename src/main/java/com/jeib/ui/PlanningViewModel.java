@@ -28,6 +28,10 @@ public final class PlanningViewModel {
         this.service = service;
     }
 
+    public void onGoalsChanged(Runnable listener) {
+        goals.addListener((observable, before, after) -> listener.run());
+    }
+
     public void reload() {
         if (!paymentsBusy.get()) {
             run(service::recurring, payments::set, paymentsBusy, paymentsError);

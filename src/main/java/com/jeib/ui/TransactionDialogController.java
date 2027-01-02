@@ -60,6 +60,7 @@ public final class TransactionDialogController {
     @FXML private Button clearTransactionPlan;
     @FXML private Label noteError;
     @FXML private Label formError;
+    @FXML private javafx.scene.control.CheckBox removeAllocation;
     @FXML private Button cancelButton;
     @FXML private Button saveButton;
 
@@ -77,6 +78,13 @@ public final class TransactionDialogController {
     @FXML
     private void initialize() {
         title.textProperty().bind(viewModel.titleProperty());
+        removeAllocation.setVisible(viewModel.previousAllocation != null);
+        removeAllocation.setManaged(removeAllocation.isVisible());
+        if (viewModel.previousAllocation != null) {
+            removeAllocation.setText(t("Remove allocation") + " · "
+                    + viewModel.currencyProperty().get().format(viewModel.previousAllocation.amount()));
+        }
+        removeAllocation.selectedProperty().bindBidirectional(viewModel.clearAllocation);
 
         typeExpense.setUserData(TransactionType.EXPENSE);
         typeIncome.setUserData(TransactionType.INCOME);

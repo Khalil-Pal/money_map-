@@ -37,6 +37,17 @@ public final class TransactionCommands {
         return command.after;
     }
 
+    public Transaction allocate(Transaction income, com.jeib.model.IncomeAllocation allocation) throws SQLException {
+        synchronized (history) {
+            Transaction current = transactions.find(income.id()).orElseThrow(
+                    () -> new ValidationException(t("This transaction no longer exists.")));
+            if (!current.equals(income) || current.type() != com.jeib.model.TransactionType.INCOME) {
+                throw new ValidationException(t("This transaction no longer exists."));
+            }
+            return edit(income.id(), TransactionService.inputOf(income).withAllocation(allocation));
+        }
+    }
+
     public void delete(String id) throws SQLException {
         history.perform(new Delete(id));
     }

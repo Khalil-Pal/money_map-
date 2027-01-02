@@ -86,6 +86,7 @@ public final class TransactionService {
     public Transaction add(TransactionInput input) throws SQLException {
         Valid valid = validate(input);
         checkPlan(input, null);
+        if (input.allocation() != null) throw new ValidationException(t("Save the income before allocating it."));
         Transaction transaction = Transaction.create(valid.categoryId(), valid.type(), valid.amountMinor(),
                 valid.currency().name(), valid.occurredOn(), valid.note(), clock, input.budgetPlanId());
         transactions.insert(transaction);
@@ -97,10 +98,26 @@ public final class TransactionService {
         Transaction current = transactions.findById(id).orElseThrow(TransactionService::gone);
         Valid valid = validate(input);
         checkPlan(input, current);
+        var allocation = input.allocation();
+        if (allocation != null) {
+            if (valid.type() != TransactionType.INCOME || allocation.amount() > valid.amountMinor()
+                    || valid.occurredOn().isAfter(LocalDate.now(clock))) {
+                throw new ValidationException(t("Remove the allocation before changing this income."));
+            }
+            if (!allocation.equals(current.allocation())) {
+                var target = transactions.targets().stream().filter(item -> item.matches(allocation)).findFirst()
+                        .orElseThrow(() -> new ValidationException(t("This destination is no longer available.")));
+                if (allocation.credit() > com.jeib.model.IncomeAllocation.MAX - target.base(current.allocation())) {
+                    throw new ValidationException(t("Check the amount and exchange rates."));
+                }
+            } else if (!current.currency().equals(valid.currency().name())) {
+                throw new ValidationException(t("Remove the allocation before changing this income."));
+            }
+        }
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         Transaction edited = new Transaction(current.id(), current.accountId(), valid.categoryId(), valid.type(),
                 valid.amountMinor(), valid.currency().name(), valid.occurredOn(), valid.note(),
-                current.createdAt(), now, current.version() + 1, input.budgetPlanId());
+                current.createdAt(), now, current.version() + 1, input.budgetPlanId(), input.allocation());
         if (!transactions.update(edited)) {
             // Deleted, or changed since we read it: never overwrite silently.
             throw gone();
@@ -129,7 +146,7 @@ public final class TransactionService {
     /** The input that would recreate {@code t}'s editable values (used to undo or redo an edit). */
     public static TransactionInput inputOf(Transaction t) {
         return new TransactionInput(t.type(), BigDecimal.valueOf(t.amountMinor(), 2).toPlainString(),
-                SupportedCurrency.valueOf(t.currency()), t.occurredOn(), t.categoryId(), t.note(), t.budgetPlanId());
+                SupportedCurrency.valueOf(t.currency()), t.occurredOn(), t.categoryId(), t.note(), t.budgetPlanId(), t.allocation());
     }
 
     private void checkPlan(TransactionInput input, Transaction current) throws SQLException {
